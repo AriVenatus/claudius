@@ -1,0 +1,240 @@
+import type { DB } from './db/index.js';
+import { CostLimitError, type Router } from './llm/index.js';
+import type { ChatMessage } from './llm/types.js';
+import { DM, type Memory, type Profile } from './memory.js';
+import { buildSystemPrompt } from './prompt.js';
+import { getSettings } from './settings.js';
+import { enabledTools, runTool } from './tools/index.js';
+import type { Timers } from './tools/timers.js';
+import type { VideoResult } from './tools/web.js';
+
+export interface Incoming {
+  userId: string;
+  userName: string;
+  guildId: string | null;
+  channelId: string;
+  text: string;
+}
+
+export interface Reply {
+  text: string;
+  videos: VideoResult[];
+}
+
+interface Line {
+  userId: string;
+  name: string;
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const SHORT_TERM = 20;
+const MAX_TOOL_ROUNDS = 4;
+const UPDATE_EVERY = 8; // unprocessed user messages before the profile model runs
+const IDLE_FLUSH_MS = 10 * 60_000; // also update memory after 10 min of silence, so short chats are remembered
+
+export class Chat {
+  /** Short-term context per channel, RAM only, never written to disk. */
+  private recent = new Map<string, Line[]>();
+  private updating = new Set<string>();
+  private idle = new Map<string, NodeJS.Timeout>();
+
+  constructor(
+    private db: DB,
+    private llm: Router,
+    private memory: Memory,
+    private timers: Timers,
+    private keys: { tavily?: string; youtube?: string },
+    /** Display and user names of a server's members, to keep notes about individuals out of the group note. */
+    private memberNames: (guildId: string) => string[] = () => [],
+  ) {}
+
+  private remember(channelId: string, line: Line) {
+    const l = this.recent.get(channelId) ?? [];
+    l.push(line);
+    this.recent.set(channelId, l.slice(-SHORT_TERM));
+  }
+
+  private scheduleIdleFlush(userId: string) {
+    clearTimeout(this.idle.get(userId));
+    const t = setTimeout(() => {
+      this.idle.delete(userId);
+      void this.updateMemory(userId).catch(logUpdateError);
+    }, IDLE_FLUSH_MS);
+    t.unref();
+    this.idle.set(userId, t);
+  }
+
+  /** Drop a user's lines from short-term context and pending memory work (used by /vergiss). */
+  forgetRecent(userId: string) {
+    clearTimeout(this.idle.get(userId));
+    this.idle.delete(userId);
+    for (const [k, l] of this.recent) this.recent.set(k, l.filter((x) => x.userId !== userId));
+  }
+
+  async handle(m: Incoming, opts: { fetch?: typeof fetch; now?: number } = {}): Promise<Reply> {
+    const s = getSettings(this.db, m.guildId);
+    const optedIn = this.memory.isOptedIn(m.userId);
+    const profile: Profile = optedIn ? this.memory.getProfile(m.userId) : {};
+    const facts = optedIn ? await this.memory.searchFacts(m.userId, m.text, 8, m.guildId) : [];
+    const episodes = optedIn ? this.memory.recentEpisodes(m.userId, 3, m.guildId) : [];
+
+    const system = buildSystemPrompt({
+      lang: s.language,
+      personaOverride: s.persona,
+      userName: m.userName,
+      optedIn,
+      profile,
+      facts,
+      episodes,
+      groupNote: s.features.groupNote ? this.memory.getGroupNote(m.guildId) : '',
+      now: new Date(opts.now ?? Date.now()),
+      timezone: s.timezone,
+    });
+
+    const history: ChatMessage[] = (this.recent.get(m.channelId) ?? []).map((l) =>
+      l.role === 'assistant' ? { role: 'assistant', content: l.content } : { role: 'user', content: `${l.name}: ${l.content}` },
+    );
+    const messages: ChatMessage[] = [{ role: 'system', content: system }, ...history, { role: 'user', content: `${m.userName}: ${m.text}` }];
+
+    const ctx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], fetch: opts.fetch, now: opts.now };
+    const tools = enabledTools(s).map(({ name, description, parameters }) => ({ name, description, parameters }));
+    const cost = { guildId: m.guildId, userId: m.userId, purpose: 'chat', limitUsd: s.limits.dailyCostUsd };
+
+    let text = '';
+    for (let round = 0; ; round++) {
+      const res = await this.llm.chat({ model: s.ai.chatModel, messages, tools: round < MAX_TOOL_ROUNDS ? tools : undefined, maxTokens: 800 }, cost);
+      // round >= MAX_TOOL_ROUNDS: a model that keeps asking for tools gets cut off instead of looping
+      if (!res.toolCalls.length || round >= MAX_TOOL_ROUNDS) {
+        text = res.content.trim();
+        break;
+      }
+      messages.push({ role: 'assistant', content: res.content, toolCalls: res.toolCalls });
+      for (const c of res.toolCalls)
+        messages.push({ role: 'tool', toolCallId: c.id, name: c.name, content: await runTool(c.name, c.args, ctx) });
+    }
+
+    this.remember(m.channelId, { userId: m.userId, name: m.userName, role: 'user', content: m.text });
+    this.remember(m.channelId, { userId: m.userId, name: 'Claudius', role: 'assistant', content: text });
+    if (optedIn) {
+      this.memory.recordMessage(m.userId, m.guildId, m.channelId, 'user', m.text);
+      this.memory.recordMessage(m.userId, m.guildId, m.channelId, 'assistant', text);
+      if (this.memory.unprocessed(m.userId).filter((x) => x.role === 'user').length >= UPDATE_EVERY) void this.updateMemory(m.userId).catch(logUpdateError);
+      else this.scheduleIdleFlush(m.userId);
+    }
+    return { text: text || '…', videos: ctx.videos };
+  }
+
+  /**
+   * Let the profile model turn unprocessed messages into facts, a style profile, an episode and the group note.
+   * Messages are processed per place (each server, and DMs separately): a server's group note is only ever built
+   * from that server's messages, never from DMs or other servers.
+   */
+  async updateMemory(userId: string): Promise<void> {
+    if (this.updating.has(userId) || !this.memory.isOptedIn(userId)) return;
+    this.updating.add(userId);
+    try {
+      const msgs = this.memory.unprocessed(userId);
+      const places = [...new Set(msgs.map((x) => x.guild_id))];
+      for (const place of places) {
+        const part = msgs.filter((x) => x.guild_id === place);
+        if (!(await this.updateFrom(userId, place, part))) return; // /vergiss ran meanwhile
+      }
+    } finally {
+      this.updating.delete(userId);
+    }
+  }
+
+  private async updateFrom(userId: string, guildId: string | null, msgs: { id: number; role: string; content: string }[]): Promise<boolean> {
+    const s = getSettings(this.db, guildId);
+    const res = await this.llm.chat(
+      {
+        model: s.ai.profileModel,
+        json: true,
+        maxTokens: 800,
+        messages: [
+          { role: 'system', content: guildId ? MEMORY_PROMPT : MEMORY_PROMPT_DM },
+          {
+            role: 'user',
+            content: JSON.stringify({
+              today: new Date().toISOString().slice(0, 10),
+              current_profile: this.memory.getProfile(userId),
+              ...(guildId ? { current_group_note: this.memory.getGroupNotePart(guildId, userId) } : {}),
+              conversation: msgs.map((x) => ({ role: x.role === 'user' ? 'user' : 'claudius', text: x.content })),
+            }),
+          },
+        ],
+      },
+      { guildId, userId, purpose: 'profile', limitUsd: s.limits.dailyCostUsd },
+    );
+    const out = parseMemoryJson(res.content);
+    const vecs = out.facts.length ? await this.memory.embedder.embed(out.facts, 'passage') : [];
+    // A DM may teach how someone teases and which language they use, but the free-text tone is shown in servers,
+    // so it is only learned from server conversations.
+    const keep = guildId ? ['tone', 'insults', 'language'] : ['insults', 'language'];
+    const profile = out.profile && (Object.fromEntries(Object.entries(out.profile).filter(([k, v]) => v !== undefined && keep.includes(k))) as Profile);
+    return this.memory.applyUpdate(userId, {
+      place: guildId ?? DM,
+      facts: out.facts,
+      vecs,
+      profile,
+      episode: out.episode,
+      groupNote:
+        guildId && out.group_note && getSettings(this.db, guildId).features.groupNote && !namesSomeone(out.group_note, this.memberNames(guildId))
+          ? { guildId, note: out.group_note }
+          : undefined,
+      upToId: msgs.at(-1)!.id,
+    });
+  }
+}
+
+/**
+ * True when the note seems to be about a server member: it contains a member's name or a name part
+ * (display name, username, each word of them, 2+ letters), or a capitalised word of 3+ letters that starts
+ * one of those parts (catches "Max" for "Maximilian"). Such notes are dropped; better a lost joke than a leak.
+ */
+export function namesSomeone(note: string, names: string[]): boolean {
+  const parts = new Set<string>();
+  for (const n of names)
+    for (const p of [n, ...n.split(/[^\p{L}\p{N}]+/u)]) if (p.trim().length >= 2) parts.add(p.trim().toLowerCase());
+  const lower = note.toLowerCase();
+  const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const p of parts) if (new RegExp(`(^|[^\\p{L}\\p{N}])${esc(p)}($|[^\\p{L}\\p{N}])`, 'u').test(lower)) return true;
+  const capitalised = note.match(/\p{Lu}[\p{L}]{2,}/gu) ?? [];
+  return capitalised.some((w) => [...parts].some((p) => p.length > w.length && p.startsWith(w.toLowerCase())));
+}
+
+function logUpdateError(e: unknown) {
+  if (!(e instanceof CostLimitError)) console.error('memory update failed', e);
+}
+
+export const MEMORY_PROMPT = `You maintain the memory of a Discord bot about ONE user. Read the conversation and answer with one JSON object:
+{"facts": string[], "profile": {"tone": string, "insults": "never"|"sometimes"|"often", "language": string}, "episode": string, "group_note": string|null}
+Rules:
+- facts: new, lasting facts about THIS user only (games, hobbies, job, preferences, events in their life). Max 5, short, third person. No facts about other people. Skip anything already known. Write dates as absolute dates (today is given), never "yesterday" or "last week".
+- profile: HOW they write, never WHAT about. tone: at most 8 words on style (e.g. "cheeky, swears, gaming slang"); never health, relationships, secrets or any topic. insults: how often they tease or insult. language: a language code like "de".
+- episode: one sentence summary of this conversation, with today's date if it matters.
+- group_note: short notes about the server as a group seen in this conversation (running jokes, shared games), updating current_group_note, or null if nothing new. Never name or describe any single person; notes that mention a member are discarded.
+Only output JSON.`;
+
+/** Same as MEMORY_PROMPT for direct messages: there is no server, so no group note. */
+export const MEMORY_PROMPT_DM = MEMORY_PROMPT.replace(/, "group_note": string\|null\}/, '}').replace(/- group_note:.*\n/, '');
+
+export function parseMemoryJson(s: string): { facts: string[]; profile?: Profile; episode?: string; group_note?: string } {
+  try {
+    const j = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+    const p = j.profile && typeof j.profile === 'object' ? j.profile : undefined;
+    return {
+      facts: Array.isArray(j.facts) ? j.facts.filter((f: unknown) => typeof f === 'string' && f.trim()).slice(0, 5) : [],
+      profile: p && {
+        tone: typeof p.tone === 'string' ? p.tone.slice(0, 80) : undefined,
+        insults: ['never', 'sometimes', 'often'].includes(p.insults) ? p.insults : undefined,
+        language: typeof p.language === 'string' ? p.language.slice(0, 20) : undefined,
+      },
+      episode: typeof j.episode === 'string' ? j.episode.slice(0, 300) : undefined,
+      group_note: typeof j.group_note === 'string' ? j.group_note : undefined,
+    };
+  } catch {
+    return { facts: [] };
+  }
+}

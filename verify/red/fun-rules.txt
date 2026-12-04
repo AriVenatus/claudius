@@ -1,0 +1,44 @@
+# made by 100x verify mutate
+# command: npx vitest run test/fun.test.ts
+# defect: src/fun.ts:26 logic: || becomes &&
+# exit: 1
+# digest: c960e31ce835de12
+FAIL  fun-rules. a planted defect made the check fail at src/fun.ts:26: logic: || becomes && (exit 1)
+RUN  v5.1.2 <project>
+
+ ❯ test/fun.test.ts (7 tests | 1 failed) 26ms
+   ❯ quiz (2)
+     × parses a valid question and rejects broken ones 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/fun.test.ts > quiz > parses a valid question and rejects broken ones
+AssertionError: expected { question: 'x', …(2) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "answer": 0,
+  "options": [
+    "a",
+  ],
+  "question": "x",
+}
+
+ ❯ test/fun.test.ts:11:70
+      9|     expect(parseQuiz('```json\n{"question":"2+2?","options":["3","4","…
+     10|     expect(parseQuiz('{"question":"x","options":["a","b"],"answer":2}'…
+     11|     expect(parseQuiz('{"question":"x","options":["a"],"answer":0}')).t…
+       |                                                                      ^
+     12|     expect(parseQuiz('kein json')).toBeNull();
+     13|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  01:02:41
+   Duration  464ms (import 68%, transform 23%, tests 7%, worker 1%)

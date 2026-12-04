@@ -1,0 +1,33 @@
+{
+  "name": "claudius",
+  "version": "1.0.0",
+  "description": "Claudius: a self-hosted Discord bot with per-user memory, tone mirroring and tools",
+  "scripts": {
+    "start": "node --import tsx src/index.ts",
+    "dev": "node --import tsx --watch --env-file-if-exists=.env src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "smoke": "node --import tsx --env-file-if-exists=.env scripts/smoke.ts"
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@huggingface/transformers": "^4.3.2",
+    "better-sqlite3": "^13.2.0",
+    "discord.js": "^14.28.1",
+    "openai": "^7.69.0",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}

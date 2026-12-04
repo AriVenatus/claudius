@@ -1,0 +1,122 @@
+$ npx vitest run test/fun.test.ts
+mutate fun-rules
+files src/fun.ts, src/tools/index.ts
+planted 60 of 594 possible edits (sampled, seed 1, at most 60).
+killed    17. The check failed on a planted defect.
+survived  43. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     17 of 60 caught of the defects that ran, 28.3%.
+
+survivors. Each is a defect the check did not notice.
+  src/fun.ts:61  word: 'system' becomes 'user'
+  src/fun.ts:64  word: 'user' becomes 'de'
+  src/fun.ts:78  number: 5 becomes 6
+  src/fun.ts:90  word: 'system' becomes 'user'
+  src/fun.ts:91  word: 'user' becomes 'English'
+  src/fun.ts:94  word: 'poll' becomes 'user'
+  src/fun.ts:113  word: 'user' becomes 'de'
+  src/fun.ts:113  word: 'user' becomes 'quiz'
+  src/fun.ts:116  word: 'roast' becomes 'system'
+  src/fun.ts:128  word: 'system' becomes 'de'
+  src/fun.ts:128  word: 'system' becomes 'user'
+  src/fun.ts:132  word: 'summary' becomes 'system'
+  src/fun.ts:169  word: 'system' becomes 'de'
+  src/fun.ts:173  word: 'daily' becomes 'string'
+  src/tools/index.ts:25  word: 'object' becomes 'search'
+  src/tools/index.ts:25  word: 'object' becomes 'youtube_search'
+  src/tools/index.ts:30  word: 'search' becomes 'string'
+  src/tools/index.ts:34  condition: !ctx.keys.tavily becomes true
+  src/tools/index.ts:40  word: 'youtube_search' becomes 'search'
+  src/tools/index.ts:43  word: 'query' becomes 'search'
+  src/tools/index.ts:52  word: 'set_timer' becomes 'web_search'
+  src/tools/index.ts:55  word: 'duration' becomes 'search'
+  src/tools/index.ts:59  word: 'Timer' becomes 'object'
+  src/tools/index.ts:67  word: 'text' becomes 'object'
+  src/tools/index.ts:67  word: 'text' becomes 'search'
+  src/tools/index.ts:77  word: 'timers' becomes 'query'
+  src/tools/index.ts:82  word: 'stopwatch' becomes 'search'
+  src/tools/index.ts:88  word: 'timers' becomes 'object'
+  src/tools/index.ts:97  word: 'stopwatch' becomes 'string'
+  src/tools/index.ts:100  word: 'string' becomes 'query'
+  src/tools/index.ts:100  word: 'start' becomes 'query'
+  src/tools/index.ts:100  word: 'action' becomes 'web_search'
+  src/tools/index.ts:100  word: 'action' becomes 'search'
+  src/tools/index.ts:103  word: 'start' becomes 'query'
+  src/tools/index.ts:104  compare: === becomes !==
+  src/tools/index.ts:105  word: 'stop' becomes 'string'
+  src/tools/index.ts:105  word: 'stop' becomes 'query'
+  src/tools/index.ts:118  word: 'string' becomes 'web_search'
+  src/tools/index.ts:118  word: 'pick' becomes 'search'
+  src/tools/index.ts:118  word: 'integer' becomes 'search'
+  src/tools/index.ts:118  word: 'array' becomes 'string'
+  src/tools/index.ts:119  word: 'kind' becomes 'query'
+  src/tools/index.ts:128  compare: < becomes <=
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/fun.ts:26  logic: || becomes &&. exit 1
+  killed    src/fun.ts:26  logic: || becomes &&. exit 1
+  killed    src/fun.ts:26  compare: >= becomes >. exit 1
+  killed    src/fun.ts:43  word: 'string' becomes 'German'. exit 1
+  survived  src/fun.ts:61  word: 'system' becomes 'user'
+  survived  src/fun.ts:64  word: 'user' becomes 'de'
+  survived  src/fun.ts:78  number: 5 becomes 6
+  killed    src/fun.ts:82  compare: > becomes >=. exit 1
+  survived  src/fun.ts:90  word: 'system' becomes 'user'
+  survived  src/fun.ts:91  word: 'user' becomes 'English'
+  survived  src/fun.ts:94  word: 'poll' becomes 'user'
+  survived  src/fun.ts:113  word: 'user' becomes 'de'
+  survived  src/fun.ts:113  word: 'user' becomes 'quiz'
+  survived  src/fun.ts:116  word: 'roast' becomes 'system'
+  survived  src/fun.ts:128  word: 'system' becomes 'de'
+  survived  src/fun.ts:128  word: 'system' becomes 'user'
+  survived  src/fun.ts:132  word: 'summary' becomes 'system'
+  killed    src/fun.ts:139  word: 'numeric' becomes 'de'. exit 1
+  killed    src/fun.ts:139  word: 'numeric' becomes 'English'. exit 1
+  killed    src/fun.ts:139  word: '2-digit' becomes 'English'. exit 1
+  killed    src/fun.ts:139  word: '2-digit' becomes 'English'. exit 1
+  killed    src/fun.ts:139  word: '2-digit' becomes 'system'. exit 1
+  killed    src/fun.ts:139  word: 'h23' becomes 'English'. exit 1
+  killed    src/fun.ts:153  operand: delete !s.features.dailyQuestion ||. exit 1
+  killed    src/fun.ts:155  number: 5 becomes 6. exit 1
+  killed    src/fun.ts:155  compare: === becomes !==. exit 1
+  survived  src/fun.ts:169  word: 'system' becomes 'de'
+  survived  src/fun.ts:173  word: 'daily' becomes 'string'
+  survived  src/tools/index.ts:25  word: 'object' becomes 'search'
+  survived  src/tools/index.ts:25  word: 'object' becomes 'youtube_search'
+  survived  src/tools/index.ts:30  word: 'search' becomes 'string'
+  survived  src/tools/index.ts:34  condition: !ctx.keys.tavily becomes true
+  survived  src/tools/index.ts:40  word: 'youtube_search' becomes 'search'
+  survived  src/tools/index.ts:43  word: 'query' becomes 'search'
+  survived  src/tools/index.ts:52  word: 'set_timer' becomes 'web_search'
+  survived  src/tools/index.ts:55  word: 'duration' becomes 'search'
+  survived  src/tools/index.ts:59  word: 'Timer' becomes 'object'
+  survived  src/tools/index.ts:67  word: 'text' becomes 'object'
+  survived  src/tools/index.ts:67  word: 'text' becomes 'search'
+  survived  src/tools/index.ts:77  word: 'timers' becomes 'query'
+  survived  src/tools/index.ts:82  word: 'stopwatch' becomes 'search'
+  survived  src/tools/index.ts:88  word: 'timers' becomes 'object'
+  survived  src/tools/index.ts:97  word: 'stopwatch' becomes 'string'
+  survived  src/tools/index.ts:100  word: 'string' becomes 'query'
+  survived  src/tools/index.ts:100  word: 'start' becomes 'query'
+  survived  src/tools/index.ts:100  word: 'action' becomes 'web_search'
+  survived  src/tools/index.ts:100  word: 'action' becomes 'search'
+  survived  src/tools/index.ts:103  word: 'start' becomes 'query'
+  survived  src/tools/index.ts:104  compare: === becomes !==
+  survived  src/tools/index.ts:105  word: 'stop' becomes 'string'
+  survived  src/tools/index.ts:105  word: 'stop' becomes 'query'
+  survived  src/tools/index.ts:118  word: 'string' becomes 'web_search'
+  survived  src/tools/index.ts:118  word: 'pick' becomes 'search'
+  survived  src/tools/index.ts:118  word: 'integer' becomes 'search'
+  survived  src/tools/index.ts:118  word: 'array' becomes 'string'
+  survived  src/tools/index.ts:119  word: 'kind' becomes 'query'
+  killed    src/tools/index.ts:127  word: 'sum' becomes 'web_search'. exit 1
+  killed    src/tools/index.ts:128  condition: a.kind === 'coin' becomes true. exit 1
+  survived  src/tools/index.ts:128  compare: < becomes <=
+  killed    src/tools/index.ts:143  compare: < becomes <=. exit 1

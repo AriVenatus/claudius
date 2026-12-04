@@ -1,0 +1,137 @@
+import { ChannelType, Client, Events, GatewayIntentBits, Partials, REST, Routes, type Guild, type Message } from 'discord.js';
+import type { App } from './app.js';
+import { COMMANDS } from './commands/defs.js';
+import { handleInteraction, videoEmbeds, welcomeEmbed } from './commands/handlers.js';
+import { dailyQuestion, dueDailyQuestions } from './fun.js';
+import { t } from './i18n.js';
+import { ConfigError, CostLimitError } from './llm/index.js';
+import { chatAllowed } from './permissions.js';
+import { getSettings } from './settings.js';
+import type { TimerRow } from './tools/timers.js';
+
+export function createClient(): Client {
+  return new Client({
+    intents: [
+      GatewayIntentBits.Guilds,
+      GatewayIntentBits.GuildMessages,
+      GatewayIntentBits.MessageContent,
+      GatewayIntentBits.GuildMembers,
+      GatewayIntentBits.DirectMessages,
+      GatewayIntentBits.GuildVoiceStates, // Phase 2
+    ],
+    partials: [Partials.Channel], // needed to receive DMs
+    allowedMentions: { parse: [] }, // no pings from user or model text; timer pings name their user explicitly
+  });
+}
+
+/** Mention, reply to one of Claudius' messages, or a DM. */
+export async function isAddressed(msg: Message, botId: string): Promise<boolean> {
+  if (!msg.guildId) return true;
+  if (msg.mentions.users.has(botId)) return true;
+  // Discord sometimes inserts the bot's managed role instead of the bot user when you type @Claudius
+  const botRole = msg.guild?.members.me?.roles.botRole;
+  if (botRole && msg.mentions.roles.has(botRole.id)) return true;
+  if (msg.reference?.messageId) {
+    const ref = await msg.fetchReference().catch(() => null);
+    return ref?.author.id === botId;
+  }
+  return false;
+}
+
+export function stripMention(text: string, botId: string, botRoleId?: string): string {
+  let out = text.replace(new RegExp(`<@!?${botId}>`, 'g'), '');
+  if (botRoleId) out = out.replaceAll(`<@&${botRoleId}>`, '');
+  return out.trim();
+}
+
+export async function onMessage(msg: Message, app: App, botId: string): Promise<void> {
+  if (msg.author.bot || !msg.content || !(await isAddressed(msg, botId))) return;
+  if (app.memory.isBanned(msg.author.id, msg.guildId)) return;
+  const s = getSettings(app.db, msg.guildId);
+  const parentId = msg.channel.isThread() ? msg.channel.parentId : null;
+  const allowed = chatAllowed(s, parentId ?? msg.channelId);
+  if (allowed !== 'ok') return;
+  const text = stripMention(msg.content, botId, msg.guild?.members.me?.roles.botRole?.id);
+  if (!text) return;
+  if ('sendTyping' in msg.channel) await msg.channel.sendTyping().catch(() => {});
+  try {
+    const r = await app.chat.handle({
+      userId: msg.author.id,
+      userName: msg.member?.displayName ?? msg.author.displayName,
+      guildId: msg.guildId,
+      channelId: msg.channelId,
+      text,
+    });
+    await msg.reply({ content: r.text.slice(0, 2000), allowedMentions: { repliedUser: false } });
+    if (r.videos.length && 'send' in msg.channel) await msg.channel.send({ embeds: videoEmbeds(r.videos) });
+  } catch (e) {
+    if (e instanceof CostLimitError) await msg.reply(t(s.language, 'err.cost')).catch(() => {});
+    else if (e instanceof ConfigError) {
+      console.error('config:', e.message); // details stay in the log; the channel only gets a short hint
+      await msg.reply(t(s.language, 'err.config')).catch(() => {});
+    }
+    else {
+      console.error('chat failed', e);
+      await msg.reply(t(s.language, 'err.generic')).catch(() => {});
+    }
+  }
+}
+
+export async function notifyTimer(client: Client, app: App, tm: TimerRow): Promise<void> {
+  const lang = getSettings(app.db, tm.guild_id).language;
+  const channel = await client.channels.fetch(tm.channel_id).catch(() => null);
+  const text = tm.kind === 'reminder' ? t(lang, 'remind.fire', { user: `<@${tm.user_id}>`, text: tm.name }) : t(lang, 'timer.fire', { user: `<@${tm.user_id}>`, name: tm.name });
+  if (channel?.isSendable()) await channel.send({ content: text, allowedMentions: { users: [tm.user_id] } });
+  else await (await client.users.fetch(tm.user_id)).send(text); // channel gone: fall back to DM
+}
+
+export async function registerCommands(token: string, appId: string, guildId?: string): Promise<void> {
+  const rest = new REST().setToken(token);
+  // Guild commands appear instantly (good for a test server); global ones can take up to an hour.
+  await rest.put(guildId ? Routes.applicationGuildCommands(appId, guildId) : Routes.applicationCommands(appId), { body: COMMANDS });
+}
+
+export async function startBot(app: App, token: string, opts: { devGuildId?: string } = {}): Promise<Client> {
+  const client = createClient();
+  client.once(Events.ClientReady, async (c) => {
+    console.log(`Claudius online as ${c.user.tag} in ${c.guilds.cache.size} server(s)`);
+    try {
+      await registerCommands(token, c.user.id, opts.devGuildId);
+    } catch (e) {
+      console.error('slash command registration failed; the bot keeps running, restart to retry', e);
+    }
+    // fill the member cache once, so the group-note name filter knows every member (fine for friend-sized servers)
+    for (const g of c.guilds.cache.values()) await g.members.fetch().catch(() => {});
+    app.timers.start();
+    setInterval(() => void postDailyQuestions(client, app), 60_000);
+    const prune = () => app.memory.pruneMessages(30);
+    prune();
+    setInterval(prune, 6 * 3600_000);
+  });
+  client.on(Events.GuildCreate, (g) => void (welcome(g, app), g.members.fetch().catch(() => {})));
+  client.on(Events.MessageCreate, (m) => void onMessage(m, app, client.user!.id));
+  client.on(Events.InteractionCreate, (i) => void handleInteraction(i, app));
+  await client.login(token);
+  return client;
+}
+
+/** First run on a new server: introduce Claudius in the system channel (or the first channel it may write to). */
+async function welcome(g: Guild, app: App) {
+  const lang = getSettings(app.db, g.id).language;
+  const me = g.members.me;
+  const ch =
+    (g.systemChannel && me && g.systemChannel.permissionsFor(me).has('SendMessages') ? g.systemChannel : null) ??
+    g.channels.cache.find((c) => c.type === ChannelType.GuildText && !!me && c.permissionsFor(me).has('SendMessages'));
+  if (ch?.isSendable()) await ch.send({ embeds: [welcomeEmbed(lang)] }).catch(() => {});
+}
+
+async function postDailyQuestions(client: Client, app: App) {
+  for (const { guildId, channelId } of dueDailyQuestions(app)) {
+    try {
+      const ch = await client.channels.fetch(channelId);
+      if (ch?.isSendable()) await ch.send(`❓ ${await dailyQuestion(app, guildId)}`);
+    } catch (e) {
+      if (!(e instanceof CostLimitError)) console.error('daily question failed', guildId, e);
+    }
+  }
+}

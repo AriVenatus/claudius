@@ -1,0 +1,120 @@
+$ npx vitest run test/privacy.test.ts
+mutate privacy-isolation
+files src/chat.ts, src/llm/index.ts, src/memory.ts, src/prompt.ts
+planted 60 of 494 possible edits (sampled, seed 1, at most 60).
+killed    19. The check failed on a planted defect.
+survived  41. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     19 of 60 caught of the defects that ran, 31.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/chat.ts:100  word: 'chat' becomes 'Claudius'
+  src/chat.ts:103  number: 0 becomes 1
+  src/chat.ts:111  word: 'tool' becomes 'chat'
+  src/chat.ts:114  word: 'user' becomes 'assistant'
+  src/chat.ts:114  word: 'user' becomes 'tool'
+  src/chat.ts:115  word: 'Claudius' becomes 'system'
+  src/chat.ts:119  word: 'user' becomes 'assistant'
+  src/chat.ts:139  word: 'system' becomes 'chat'
+  src/chat.ts:145  word: 'user' becomes 'system'
+  src/chat.ts:145  word: 'user' becomes 'chat'
+  src/chat.ts:145  word: 'user' becomes 'claudius'
+  src/chat.ts:145  word: 'user' becomes 'tool'
+  src/chat.ts:145  word: 'claudius' becomes 'assistant'
+  src/chat.ts:145  word: 'claudius' becomes 'system'
+  src/chat.ts:145  word: 'claudius' becomes 'tool'
+  src/chat.ts:145  word: 'claudius' becomes 'Claudius'
+  src/chat.ts:189  word: 'never' becomes 'chat'
+  src/chat.ts:190  word: 'string' becomes 'system'
+  src/chat.ts:191  number: 10 becomes 11
+  src/chat.ts:192  word: 'string' becomes 'Claudius'
+  src/chat.ts:195  word: 'string' becomes 'user'
+  src/llm/index.ts:26  arithmetic: + becomes -
+  src/llm/index.ts:55  condition: env.baseUrl && env.apiKey becomes false
+  src/llm/index.ts:71  throw: delete throw new ConfigError(`no provider configured for model "${req.model}" (check...
+  src/memory.ts:6  word: 'sometimes' becomes 'passage'
+  src/memory.ts:46  word: 'user' becomes 'sometimes'
+  src/memory.ts:46  word: 'assistant' becomes 'often'
+  src/memory.ts:66  word: 'passage' becomes 'never'
+  src/memory.ts:75  number: 8 becomes 9
+  src/memory.ts:124  number: 0 becomes 1
+  src/memory.ts:151  number: 0 becomes 1
+  src/memory.ts:156  word: 'passage' becomes 'sometimes'
+  src/memory.ts:159  word: 'embedder' becomes 'sometimes'
+  src/memory.ts:159  word: 'embedder' becomes 'assistant'
+  src/prompt.ts:4  word: 'de' becomes 'en'
+  src/prompt.ts:4  word: 'de' becomes 'often'
+  src/prompt.ts:4  word: 'en' becomes 'de'
+  src/prompt.ts:16  word: 'en' becomes 'sometimes'
+  src/prompt.ts:34  word: 'sometimes' becomes 'never'
+  src/prompt.ts:56  condition: m becomes false
+  src/prompt.ts:61  condition: i.groupNote becomes false
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/chat.ts:33  number: 8 becomes 9. exit 1
+  killed    src/chat.ts:39  compare: < becomes <=. exit 1
+  survived  src/chat.ts:100  word: 'chat' becomes 'Claudius'
+  survived  src/chat.ts:103  number: 0 becomes 1
+  survived  src/chat.ts:111  word: 'tool' becomes 'chat'
+  survived  src/chat.ts:114  word: 'user' becomes 'assistant'
+  survived  src/chat.ts:114  word: 'user' becomes 'tool'
+  survived  src/chat.ts:115  word: 'Claudius' becomes 'system'
+  killed    src/chat.ts:117  word: 'user' becomes 'chat'. exit 1
+  killed    src/chat.ts:117  word: 'user' becomes 'tool'. exit 1
+  killed    src/chat.ts:117  word: 'user' becomes 'Claudius'. exit 1
+  survived  src/chat.ts:119  word: 'user' becomes 'assistant'
+  killed    src/chat.ts:119  compare: >= becomes >. exit 1
+  survived  src/chat.ts:139  word: 'system' becomes 'chat'
+  survived  src/chat.ts:145  word: 'user' becomes 'system'
+  survived  src/chat.ts:145  word: 'user' becomes 'chat'
+  survived  src/chat.ts:145  word: 'user' becomes 'claudius'
+  survived  src/chat.ts:145  word: 'user' becomes 'tool'
+  survived  src/chat.ts:145  word: 'claudius' becomes 'assistant'
+  survived  src/chat.ts:145  word: 'claudius' becomes 'system'
+  survived  src/chat.ts:145  word: 'claudius' becomes 'tool'
+  survived  src/chat.ts:145  word: 'claudius' becomes 'Claudius'
+  killed    src/chat.ts:183  arithmetic: + becomes -. exit 1
+  killed    src/chat.ts:184  word: 'object' becomes 'chat'. exit 1
+  killed    src/chat.ts:184  word: 'object' becomes 'Claudius'. exit 1
+  survived  src/chat.ts:189  word: 'never' becomes 'chat'
+  killed    src/chat.ts:189  word: 'often' becomes 'user'. exit 1
+  killed    src/chat.ts:189  word: 'often' becomes 'chat'. exit 1
+  survived  src/chat.ts:190  word: 'string' becomes 'system'
+  survived  src/chat.ts:191  number: 10 becomes 11
+  survived  src/chat.ts:192  word: 'string' becomes 'Claudius'
+  survived  src/chat.ts:195  word: 'string' becomes 'user'
+  killed    src/llm/index.ts:26  arithmetic: * becomes /. exit 1
+  survived  src/llm/index.ts:26  arithmetic: + becomes -
+  survived  src/llm/index.ts:55  condition: env.baseUrl && env.apiKey becomes false
+  killed    src/llm/index.ts:62  compare: < becomes <=. exit 1
+  killed    src/llm/index.ts:66  word: 'fake' becomes 'utf8'. exit 1
+  survived  src/llm/index.ts:71  throw: delete throw new ConfigError(`no provider configured for model "${req.model}" (check...
+  killed    src/llm/index.ts:74  logic: && becomes ||. exit 1
+  survived  src/memory.ts:6  word: 'sometimes' becomes 'passage'
+  killed    src/memory.ts:43  condition: !this.isOptedIn(id) becomes true. exit 1
+  survived  src/memory.ts:46  word: 'user' becomes 'sometimes'
+  survived  src/memory.ts:46  word: 'assistant' becomes 'often'
+  survived  src/memory.ts:66  word: 'passage' becomes 'never'
+  survived  src/memory.ts:75  number: 8 becomes 9
+  killed    src/memory.ts:75  compare: < becomes <=. exit 1
+  survived  src/memory.ts:124  number: 0 becomes 1
+  survived  src/memory.ts:151  number: 0 becomes 1
+  survived  src/memory.ts:156  word: 'passage' becomes 'sometimes'
+  survived  src/memory.ts:159  word: 'embedder' becomes 'sometimes'
+  survived  src/memory.ts:159  word: 'embedder' becomes 'assistant'
+  survived  src/prompt.ts:4  word: 'de' becomes 'en'
+  survived  src/prompt.ts:4  word: 'de' becomes 'often'
+  survived  src/prompt.ts:4  word: 'en' becomes 'de'
+  killed    src/prompt.ts:5  word: 'utf8' becomes 'never'. exit 1
+  survived  src/prompt.ts:16  word: 'en' becomes 'sometimes'
+  survived  src/prompt.ts:34  word: 'sometimes' becomes 'never'
+  survived  src/prompt.ts:56  condition: m becomes false
+  killed    src/prompt.ts:58  condition: i.facts.length becomes false. exit 1
+  survived  src/prompt.ts:61  condition: i.groupNote becomes false

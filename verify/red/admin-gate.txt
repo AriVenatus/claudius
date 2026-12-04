@@ -1,0 +1,38 @@
+# made by 100x verify mutate
+# command: npx vitest run test/interactions.test.ts test/settings.test.ts test/settings-ui.test.ts
+# defect: src/commands/handlers.ts:35 word: 'roastme' becomes 'timers'
+# exit: 1
+# digest: e24b1fafab5d976d
+FAIL  admin-gate. a planted defect made the check fail at src/commands/handlers.ts:35: word: 'roastme' becomes 'timers' (exit 1)
+RUN  v5.1.2 <project>
+
+ ❯ test/settings-ui.test.ts (19 tests | 1 failed) 162ms
+   ❯ every feature command honours its toggle (12)
+     × /roastme is refused when roastme is off, and only then 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/settings-ui.test.ts > every feature command honours its toggle > /roastme is refused when roastme is off, and only then
+AssertionError: expected '"(fake) {\"name\":\"u\",\"profile\":{…' to match /ausgeschaltet/
+
+- Expected:
+/ausgeschaltet/
+
++ Received:
+"\"(fake) {\\\"name\\\":\\\"u\\\",\\\"profile\\\":{},\\\"facts\\\":[],\\\"knowsLittle\\\":true}\""
+
+ ❯ test/settings-ui.test.ts:22:44
+     20|       const a = fakeInteraction({ kind: 'command', userId: 'u', comman…
+     21|       await handleInteraction(a.i, app);
+     22|       expect(JSON.stringify(a.replies[0])).toMatch(/ausgeschaltet/);
+       |                                            ^
+     23|       // another feature off must not block this command
+     24|       const { app: app2 } = makeApp();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 41 passed (42)
+   Start at  01:02:19
+   Duration  1.22s (import 71%, tests 16%, transform 13%, worker 1%)

@@ -1,0 +1,117 @@
+ts	id	event	commit	hash	note	result
+2026-12-04T23:51:10Z	privacy-model	add	dde5345	5e6615bb7a4b6272	No user without opt-in has stored messages, episodes or profile; writes refuse without opt-in; /vergiss removes everything and only self, owner or Manage Server may run it on a user; the other user is never touched	unchecked
+2026-12-04T23:51:10Z	timers-model	add	dde5345	41574faedb1c3ae1	A timer fires at most once, never before its time, every due timer is claimed on the next tick (also after a restart), and only its owner can cancel it	unchecked
+2026-12-04T23:51:10Z	privacy-isolation	add	dde5345	5e6615bb7a4b6272	Facts retrieved for a prompt belong to the speaking user only; a non-opted user leaves 0 rows after 12 messages; /vergiss leaves 0 rows in 7 tables, also when a memory update finishes after it	unchecked
+2026-12-04T23:51:10Z	admin-gate	add	dde5345	c9feeadcb0f6764d	Settings, stats, admin commands, other users' data and settings components are refused for non-admins and allowed for owner, admin role and Manage Server; disabled features and banned users are refused	unchecked
+2026-12-04T23:51:10Z	chat-limits	add	dde5345	1886002a73489e7c	The hard-limit block is always in the system prompt after any persona; disabled tools are never offered or run; the tool loop ends after 4 rounds; LLM calls stop once today's spend reaches the guild limit	unchecked
+2026-12-04T23:51:11Z	fun-rules	add	dde5345	99aef702e9ea9b0e	Quiz and poll parsing reject malformed model output, options are deduplicated and capped at 10, dice are clamped, and the daily question is due once per local day after its time	unchecked
+2026-12-04T23:51:11Z	privacy-model	run	dde5345	5e6615bb7a4b6272	exit 0, 0.8 s	holds
+2026-12-04T23:51:11Z	timers-model	run	dde5345	41574faedb1c3ae1	exit 0, 0.4 s	holds
+2026-12-04T23:51:12Z	privacy-isolation	run	dde5345	5e6615bb7a4b6272	exit 0, 0.6 s	holds
+2026-12-04T23:51:12Z	admin-gate	run	dde5345	c9feeadcb0f6764d	exit 0, 0.7 s	holds
+2026-12-04T23:51:13Z	chat-limits	run	dde5345	1886002a73489e7c	exit 0, 0.5 s	holds
+2026-12-04T23:51:14Z	fun-rules	run	dde5345	99aef702e9ea9b0e	exit 0, 0.5 s	holds
+2026-12-04T23:51:23Z	waived-src-bot-ts	waive	0ccd0fc		Discord wiring and startup glue; the logic they call (chat, permissions, timers, memory) has its own rows, and the smoke script exercises login and command registration	waived
+2026-12-04T23:51:23Z	waived-src-index-ts	waive	0ccd0fc		Discord wiring and startup glue; the logic they call (chat, permissions, timers, memory) has its own rows, and the smoke script exercises login and command registration	waived
+2026-12-04T23:51:23Z	waived-src-commands-defs-ts	waive	0ccd0fc		declarations, types, string lookup and schema loading; no rule to state beyond the i18n key test	waived
+2026-12-04T23:51:23Z	waived-src-app-ts	waive	0ccd0fc		declarations, types, string lookup and schema loading; no rule to state beyond the i18n key test	waived
+2026-12-04T23:51:23Z	waived-src-llm-types-ts	waive	0ccd0fc		declarations, types, string lookup and schema loading; no rule to state beyond the i18n key test	waived
+2026-12-04T23:51:23Z	waived-src-i18n-ts	waive	0ccd0fc		declarations, types, string lookup and schema loading; no rule to state beyond the i18n key test	waived
+2026-12-04T23:51:23Z	waived-src-db-index-ts	waive	0ccd0fc		declarations, types, string lookup and schema loading; no rule to state beyond the i18n key test	waived
+2026-12-04T23:51:23Z	waived-src-llm-openai-ts	waive	0ccd0fc		adapters that map between our message shape and a vendor API; correctness is the vendor contract, checked live by npm run smoke, not a rule we own	waived
+2026-12-04T23:51:23Z	waived-src-llm-anthropic-ts	waive	0ccd0fc		adapters that map between our message shape and a vendor API; correctness is the vendor contract, checked live by npm run smoke, not a rule we own	waived
+2026-12-04T23:51:23Z	waived-src-llm-fake-ts	waive	0ccd0fc		adapters that map between our message shape and a vendor API; correctness is the vendor contract, checked live by npm run smoke, not a rule we own	waived
+2026-12-04T23:51:23Z	waived-src-embeddings-ts	waive	0ccd0fc		adapters that map between our message shape and a vendor API; correctness is the vendor contract, checked live by npm run smoke, not a rule we own	waived
+2026-12-04T23:51:23Z	waived-src-tools-web-ts	waive	0ccd0fc		adapters that map between our message shape and a vendor API; correctness is the vendor contract, checked live by npm run smoke, not a rule we own	waived
+2026-12-04T23:51:32Z	privacy-model	amend	0ccd0fc	89b9da1173220500	was {"property":"No user without opt-in has stored messages, episodes or profile; writes refuse without opt-in; /vergiss removes everything and only self, owner or Manage Server may run it on a user; the other user is never touched","covers":"src/memory.ts","command":"node --import tsx verify/privacy.check.mjs","level":"exhaustive"} evidence: covers list was cut to its first path; same property, full file list	unchecked
+2026-12-04T23:51:32Z	privacy-isolation	amend	0ccd0fc	b1d535762dd099ed	was {"property":"Facts retrieved for a prompt belong to the speaking user only; a non-opted user leaves 0 rows after 12 messages; /vergiss leaves 0 rows in 7 tables, also when a memory update finishes after it","covers":"src/memory.ts","command":"npx vitest run test/privacy.test.ts","level":"sampled"} evidence: covers list was cut to its first path; same property, full file list	unchecked
+2026-12-04T23:51:32Z	admin-gate	amend	0ccd0fc	5af33f8b9eb2a8d8	was {"property":"Settings, stats, admin commands, other users' data and settings components are refused for non-admins and allowed for owner, admin role and Manage Server; disabled features and banned users are refused","covers":"src/commands/handlers.ts","command":"npx vitest run test/interactions.test.ts test/settings.test.ts","level":"sampled"} evidence: covers list was cut to its first path; same property, full file list	unchecked
+2026-12-04T23:51:32Z	chat-limits	amend	0ccd0fc	5f30c3c3ab3d1925	was {"property":"The hard-limit block is always in the system prompt after any persona; disabled tools are never offered or run; the tool loop ends after 4 rounds; LLM calls stop once today's spend reaches the guild limit","covers":"src/chat.ts","command":"npx vitest run test/chat.test.ts","level":"sampled"} evidence: covers list was cut to its first path; same property, full file list	unchecked
+2026-12-04T23:51:32Z	fun-rules	amend	0ccd0fc	34c0ea7e6ab0deaa	was {"property":"Quiz and poll parsing reject malformed model output, options are deduplicated and capped at 10, dice are clamped, and the daily question is due once per local day after its time","covers":"src/fun.ts","command":"npx vitest run test/fun.test.ts","level":"sampled"} evidence: covers list was cut to its first path; same property, full file list	unchecked
+2026-12-04T23:51:35Z	privacy-model	run	0ccd0fc	89b9da1173220500	exit 0, 0.8 s	holds
+2026-12-04T23:51:36Z	timers-model	run	0ccd0fc	41574faedb1c3ae1	exit 0, 0.5 s	holds
+2026-12-04T23:51:36Z	privacy-isolation	run	0ccd0fc	b1d535762dd099ed	exit 0, 0.6 s	holds
+2026-12-04T23:51:37Z	admin-gate	run	0ccd0fc	5af33f8b9eb2a8d8	exit 0, 0.7 s	holds
+2026-12-04T23:51:38Z	chat-limits	run	0ccd0fc	5f30c3c3ab3d1925	exit 0, 0.5 s	holds
+2026-12-04T23:51:38Z	fun-rules	run	0ccd0fc	34c0ea7e6ab0deaa	exit 0, 0.5 s	holds
+2026-12-04T23:51:47Z	privacy-model	mutate	0ccd0fc	89b9da1173220500	killed 12, survived 28, invalid 0. 40 planted of 151 possible, seed 1. Report in verify/mutation/privacy-model.txt	killed 12 of 40
+2026-12-04T23:51:51Z	timers-model	mutate	0ccd0fc	41574faedb1c3ae1	killed 2, survived 38, invalid 0. 40 planted of 238 possible, seed 1. Report in verify/mutation/timers-model.txt	killed 2 of 40
+2026-12-04T23:51:57Z	privacy-isolation	mutate	0ccd0fc	b1d535762dd099ed	killed 11, survived 29, invalid 0. 40 planted of 490 possible, seed 1. Report in verify/mutation/privacy-isolation.txt	killed 11 of 40
+2026-12-04T23:52:05Z	admin-gate	mutate	0ccd0fc	5af33f8b9eb2a8d8	killed 11, survived 29, invalid 0. 40 planted of 1473 possible, seed 1. Report in verify/mutation/admin-gate.txt	killed 11 of 40
+2026-12-04T23:52:10Z	chat-limits	mutate	0ccd0fc	5f30c3c3ab3d1925	killed 4, survived 36, invalid 0. 40 planted of 719 possible, seed 1. Report in verify/mutation/chat-limits.txt	killed 4 of 40
+2026-12-04T23:52:16Z	fun-rules	mutate	0ccd0fc	34c0ea7e6ab0deaa	killed 11, survived 29, invalid 0. 40 planted of 588 possible, seed 1. Report in verify/mutation/fun-rules.txt	killed 11 of 40
+2026-12-04T23:55:05Z	timer-parsing	add	0ccd0fc	41574faedb1c3ae1	Durations, wall-clock times in a time zone (incl. summer time) and next-day rollover parse to the hand-computed instant; bad input gives null; stopwatch and limits behave as tested	unchecked
+2026-12-04T23:55:05Z	privacy-model	run	0ccd0fc	89b9da1173220500	exit 0, 0.9 s	holds
+2026-12-04T23:55:06Z	timers-model	run	0ccd0fc	41574faedb1c3ae1	exit 0, 0.5 s	holds
+2026-12-04T23:55:06Z	privacy-isolation	run	0ccd0fc	b1d535762dd099ed	exit 0, 0.6 s	holds
+2026-12-04T23:55:07Z	admin-gate	run	0ccd0fc	1660d7779d7de88d	exit 0, 0.7 s	holds
+2026-12-04T23:55:08Z	chat-limits	run	0ccd0fc	5f30c3c3ab3d1925	exit 0, 0.5 s	holds
+2026-12-04T23:55:08Z	fun-rules	run	0ccd0fc	34c0ea7e6ab0deaa	exit 0, 0.5 s	holds
+2026-12-04T23:55:09Z	timer-parsing	run	0ccd0fc	41574faedb1c3ae1	exit 0, 0.4 s	holds
+2026-12-04T23:55:17Z	privacy-model	mutate	682cb03	89b9da1173220500	killed 12, survived 28, invalid 0. 40 planted of 151 possible, seed 1. Report in verify/mutation/privacy-model.txt	killed 12 of 40
+2026-12-04T23:55:22Z	timers-model	mutate	682cb03	41574faedb1c3ae1	killed 2, survived 38, invalid 0. 40 planted of 238 possible, seed 1. Report in verify/mutation/timers-model.txt	killed 2 of 40
+2026-12-04T23:55:27Z	privacy-isolation	mutate	682cb03	b1d535762dd099ed	killed 11, survived 29, invalid 0. 40 planted of 490 possible, seed 1. Report in verify/mutation/privacy-isolation.txt	killed 11 of 40
+2026-12-04T23:55:34Z	admin-gate	mutate	682cb03	360ea701c0a1d1b4	killed 5, survived 35, invalid 0. 40 planted of 1495 possible, seed 1. Report in verify/mutation/admin-gate.txt	killed 5 of 40
+2026-12-04T23:55:40Z	chat-limits	mutate	682cb03	1a0b8d016cab228a	killed 3, survived 37, invalid 0. 40 planted of 723 possible, seed 1. Report in verify/mutation/chat-limits.txt	killed 3 of 40
+2026-12-04T23:55:45Z	fun-rules	mutate	682cb03	34c0ea7e6ab0deaa	killed 11, survived 29, invalid 0. 40 planted of 588 possible, seed 1. Report in verify/mutation/fun-rules.txt	killed 11 of 40
+2026-12-04T23:55:49Z	timer-parsing	mutate	a6b8237	41574faedb1c3ae1	killed 23, survived 17, invalid 0. 40 planted of 238 possible, seed 1. Report in verify/mutation/timer-parsing.txt	killed 23 of 40
+2026-12-05T00:01:43Z	admin-gate	amend	5124af9	e23c4580627a010a	was {"property":"Settings, stats, admin commands, other users' data and settings components are refused for non-admins and allowed for owner, admin role and Manage Server; disabled features and banned users are refused","covers":"src/commands/handlers.ts,src/commands/settingsUi.ts,src/permissions.ts,src/settings.ts","command":"npx vitest run test/interactions.test.ts test/settings.test.ts","level":"sampled"} evidence: test/settings-ui.test.ts added: every feature command's toggle and modal validation	unchecked
+2026-12-05T00:01:43Z	privacy-model	run	5124af9	89b9da1173220500	exit 0, 0.9 s	holds
+2026-12-05T00:01:44Z	timers-model	run	5124af9	41574faedb1c3ae1	exit 0, 0.5 s	holds
+2026-12-05T00:01:44Z	privacy-isolation	run	5124af9	aa6b701c12ae8816	exit 0, 0.6 s	holds
+2026-12-05T00:01:45Z	admin-gate	run	5124af9	e23c4580627a010a	exit 0, 0.8 s	holds
+2026-12-05T00:01:46Z	chat-limits	run	5124af9	7e5efc24f2c20ea4	exit 0, 0.6 s	holds
+2026-12-05T00:01:46Z	fun-rules	run	5124af9	7735497b05b9f3d4	exit 0, 0.5 s	holds
+2026-12-05T00:01:47Z	timer-parsing	run	5124af9	41574faedb1c3ae1	exit 0, 0.4 s	holds
+2026-12-05T00:01:47Z	privacy-isolation	sync	5124af9	aa6b701c12ae8816	read diffs: chat.ts gained the idle flush (timer cleared by forgetRecent), llm/index.ts gained ConfigError; isolation and opt-in paths unchanged, new idle-flush test added	holds
+2026-12-05T00:01:47Z	chat-limits	sync	5124af9	7e5efc24f2c20ea4	read diffs: randomTool takes a sum word, Router throws ConfigError, chat.ts idle flush; tool gating, round cap, hard limits and cost limit unchanged; added routing and direct tool tests	holds
+2026-12-05T00:01:47Z	fun-rules	sync	5124af9	7735497b05b9f3d4	read diffs: randomTool sumWord parameter only; parsing and daily question unchanged	holds
+2026-12-05T00:01:48Z	admin-gate	sync	5124af9	e23c4580627a010a	read diffs: handlers gained help, fact deletion via canManageUser+deleteFact(user-scoped), config error by role, usd formatting; settingsUi shows no-channel text; gates unchanged	holds
+2026-12-05T00:02:03Z	privacy-model	mutate	f47c0d5	89b9da1173220500	killed 17, survived 43, invalid 0. 60 planted of 151 possible, seed 1. Report in verify/mutation/privacy-model.txt	killed 17 of 60
+2026-12-05T00:02:10Z	timers-model	mutate	f47c0d5	41574faedb1c3ae1	killed 3, survived 57, invalid 0. 60 planted of 238 possible, seed 1. Report in verify/mutation/timers-model.txt	killed 3 of 60
+2026-12-05T00:02:18Z	privacy-isolation	mutate	f47c0d5	aa6b701c12ae8816	killed 19, survived 41, invalid 0. 60 planted of 494 possible, seed 1. Report in verify/mutation/privacy-isolation.txt	killed 19 of 60
+2026-12-05T00:02:31Z	admin-gate	mutate	f47c0d5	e23c4580627a010a	killed 22, survived 38, invalid 0. 60 planted of 1514 possible, seed 1. Report in verify/mutation/admin-gate.txt	killed 22 of 60
+2026-12-05T00:02:40Z	chat-limits	mutate	f47c0d5	7e5efc24f2c20ea4	killed 19, survived 41, invalid 0. 60 planted of 729 possible, seed 1. Report in verify/mutation/chat-limits.txt	killed 19 of 60
+2026-12-05T00:02:47Z	fun-rules	mutate	f47c0d5	7735497b05b9f3d4	killed 17, survived 43, invalid 0. 60 planted of 594 possible, seed 1. Report in verify/mutation/fun-rules.txt	killed 17 of 60
+2026-12-05T00:02:53Z	timer-parsing	mutate	f47c0d5	41574faedb1c3ae1	killed 34, survived 26, invalid 0. 60 planted of 238 possible, seed 1. Report in verify/mutation/timer-parsing.txt	killed 34 of 60
+2026-12-05T00:12:32Z	timer-parsing	run	bf819f3	41574faedb1c3ae1	exit 0, 0.4 s	holds
+2026-12-05T00:28:42Z	privacy-model	run	aa3d729	f254868b7c7f701e	exit 0, 3.2 s	holds
+2026-12-05T00:28:45Z	timers-model	run	aa3d729	ea0facf8a3430faa	exit 0, 0.5 s	holds
+2026-12-05T00:28:46Z	privacy-isolation	run	aa3d729	72334d1f10847913	exit 0, 0.6 s	holds
+2026-12-05T00:28:47Z	admin-gate	run	aa3d729	9ff2fb6cbf0d5388	exit 0, 0.7 s	holds
+2026-12-05T00:28:47Z	chat-limits	run	aa3d729	2397f6523eaedaf9	exit 0, 0.6 s	holds
+2026-12-05T00:28:48Z	fun-rules	run	aa3d729	7735497b05b9f3d4	exit 0, 0.5 s	holds
+2026-12-05T00:28:48Z	timer-parsing	run	aa3d729	ea0facf8a3430faa	exit 0, 0.4 s	holds
+2026-12-05T00:28:49Z	privacy-model	sync	aa3d729	f254868b7c7f701e	read diffs of aa3d729 and b4b237d: forget also deletes group_notes parts, canManageUser takes membership, addFacts/applyUpdate re-check opt-in in one transaction; model extended with group-note parts and membership	holds
+2026-12-05T00:28:49Z	timers-model	sync	aa3d729	ea0facf8a3430faa	read diffs of aa3d729 and b4b237d: TimerError replaces plain errors, failed notifications are retried; claim and cancel logic unchanged	holds
+2026-12-05T00:28:49Z	privacy-isolation	sync	aa3d729	72334d1f10847913	read diffs of aa3d729 and b4b237d: per-place memory updates, per-user group-note parts, atomic apply; new tests for race, DM isolation, note provenance	holds
+2026-12-05T00:28:49Z	admin-gate	sync	aa3d729	9ff2fb6cbf0d5388	read diffs of aa3d729 and b4b237d: per-server and owner-global bans, membership-scoped admin data access, privacy commands open to banned users; tests added	holds
+2026-12-05T00:28:49Z	chat-limits	sync	aa3d729	2397f6523eaedaf9	read diffs of aa3d729 and b4b237d: hard limits last, tool loop cut off, in-flight cost reservation, DM per-user cap, Anthropic fallback; tests added	holds
+2026-12-05T00:28:49Z	timer-parsing	sync	aa3d729	ea0facf8a3430faa	read diffs of aa3d729 and b4b237d: parseDuration rewritten for long and German units and decimals, parseWhen rejects rolled-over days; tests added	holds
+2026-12-05T00:36:08Z	privacy-model	run	1a16a7d	01fc96a8485d7718	exit 0, 3.4 s	holds
+2026-12-05T00:36:11Z	timers-model	run	1a16a7d	01e01eed64b5f9b6	exit 0, 0.5 s	holds
+2026-12-05T00:36:12Z	privacy-isolation	run	1a16a7d	8bc55050a05055b3	exit 0, 0.6 s	holds
+2026-12-05T00:36:13Z	admin-gate	run	1a16a7d	a48e4fcad4785bde	exit 0, 0.8 s	holds
+2026-12-05T00:36:13Z	chat-limits	run	1a16a7d	ee57a0bfb38223c2	exit 0, 0.6 s	holds
+2026-12-05T00:36:14Z	fun-rules	run	1a16a7d	a542042c5fb372d7	exit 0, 0.5 s	holds
+2026-12-05T00:36:14Z	timer-parsing	run	1a16a7d	01e01eed64b5f9b6	exit 0, 0.4 s	holds
+2026-12-05T00:36:15Z	privacy-model	sync	1a16a7d	01fc96a8485d7718	read the round-2 diff: place-tagged facts and episodes, group notes naming members dropped, admin note clear, parseWhen formats, default command permissions, reply language, no default mentions; checks rerun green	holds
+2026-12-05T00:36:15Z	privacy-isolation	sync	1a16a7d	8bc55050a05055b3	read the round-2 diff: place-tagged facts and episodes, group notes naming members dropped, admin note clear, parseWhen formats, default command permissions, reply language, no default mentions; checks rerun green	holds
+2026-12-05T00:36:15Z	admin-gate	sync	1a16a7d	a48e4fcad4785bde	read the round-2 diff: place-tagged facts and episodes, group notes naming members dropped, admin note clear, parseWhen formats, default command permissions, reply language, no default mentions; checks rerun green	holds
+2026-12-05T00:36:15Z	chat-limits	sync	1a16a7d	ee57a0bfb38223c2	read the round-2 diff: place-tagged facts and episodes, group notes naming members dropped, admin note clear, parseWhen formats, default command permissions, reply language, no default mentions; checks rerun green	holds
+2026-12-05T00:36:16Z	timer-parsing	sync	1a16a7d	01e01eed64b5f9b6	read the round-2 diff: place-tagged facts and episodes, group notes naming members dropped, admin note clear, parseWhen formats, default command permissions, reply language, no default mentions; checks rerun green	holds
+2026-12-05T00:36:16Z	fun-rules	sync	1a16a7d	a542042c5fb372d7	read the round-2 diff: place-tagged facts and episodes, group notes naming members dropped, admin note clear, parseWhen formats, default command permissions, reply language, no default mentions; checks rerun green	holds
+2026-12-05T00:36:16Z	timers-model	sync	1a16a7d	01e01eed64b5f9b6	read the round-2 diff: place-tagged facts and episodes, group notes naming members dropped, admin note clear, parseWhen formats, default command permissions, reply language, no default mentions; checks rerun green	holds
+2026-12-05T00:43:15Z	privacy-model	run	dfea0f5	321a92df775f8e72	exit 0, 3.2 s	holds
+2026-12-05T00:43:18Z	timers-model	run	dfea0f5	be922d4c596bb97e	exit 0, 0.5 s	holds
+2026-12-05T00:43:19Z	privacy-isolation	run	dfea0f5	33b489ed1a0d8189	exit 0, 0.6 s	holds
+2026-12-05T00:43:19Z	admin-gate	run	dfea0f5	651f4130b919b51b	exit 0, 0.7 s	holds
+2026-12-05T00:43:20Z	chat-limits	run	dfea0f5	962c946e72ef2761	exit 0, 0.6 s	holds
+2026-12-05T00:43:21Z	fun-rules	run	dfea0f5	a542042c5fb372d7	exit 0, 0.5 s	holds
+2026-12-05T00:43:21Z	timer-parsing	run	dfea0f5	be922d4c596bb97e	exit 0, 0.4 s	holds
+2026-12-05T00:43:22Z	privacy-model	sync	dfea0f5	321a92df775f8e72	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds
+2026-12-05T00:43:22Z	privacy-isolation	sync	dfea0f5	33b489ed1a0d8189	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds
+2026-12-05T00:43:22Z	admin-gate	sync	dfea0f5	651f4130b919b51b	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds
+2026-12-05T00:43:22Z	chat-limits	sync	dfea0f5	962c946e72ef2761	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds
+2026-12-05T00:43:22Z	timer-parsing	sync	dfea0f5	be922d4c596bb97e	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds
+2026-12-05T00:43:22Z	timers-model	sync	dfea0f5	be922d4c596bb97e	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds

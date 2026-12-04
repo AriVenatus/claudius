@@ -1,0 +1,393 @@
+mutate --all
+7 of 19 properties measured in 7 runs. Properties with the same command, the same covered code and the same level are one run.
+12 waived properties have no code to measure.
+
+From the weakest check to the strongest.
+score  killed  survived  planted  properties
+   5%       3        57       60  timers-model
+28.3%      17        43       60  privacy-model
+28.3%      17        43       60  fun-rules
+31.7%      19        41       60  privacy-isolation
+31.7%      19        41       60  chat-limits
+36.7%      22        38       60  admin-gate
+56.7%      34        26       60  timer-parsing
+
+run 1 of 7. 1 property: privacy-model
+$ node --import tsx verify/privacy.check.mjs
+mutate privacy-model
+files src/memory.ts, src/permissions.ts
+planted 60 of 151 possible edits (sampled, seed 1, at most 60).
+killed    17. The check failed on a planted defect.
+survived  43. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     17 of 60 caught of the defects that ran, 28.3%.
+
+survivors. Each is a defect the check did not notice.
+  src/memory.ts:6  word: 'never' becomes 'often'
+  src/memory.ts:6  word: 'never' becomes 'user'
+  src/memory.ts:6  word: 'never' becomes 'passage'
+  src/memory.ts:6  word: 'sometimes' becomes 'never'
+  src/memory.ts:6  word: 'sometimes' becomes 'often'
+  src/memory.ts:6  word: 'sometimes' becomes 'query'
+  src/memory.ts:6  word: 'often' becomes 'user'
+  src/memory.ts:6  word: 'often' becomes 'assistant'
+  src/memory.ts:39  number: 1 becomes 0
+  src/memory.ts:46  word: 'user' becomes 'often'
+  src/memory.ts:46  word: 'user' becomes 'passage'
+  src/memory.ts:46  word: 'assistant' becomes 'never'
+  src/memory.ts:46  word: 'assistant' becomes 'sometimes'
+  src/memory.ts:46  word: 'assistant' becomes 'often'
+  src/memory.ts:46  word: 'assistant' becomes 'passage'
+  src/memory.ts:66  word: 'passage' becomes 'never'
+  src/memory.ts:66  word: 'passage' becomes 'often'
+  src/memory.ts:66  word: 'passage' becomes 'query'
+  src/memory.ts:75  number: 8 becomes 9
+  src/memory.ts:80  condition: !rows.length becomes true
+  src/memory.ts:80  condition: !rows.length becomes false
+  src/memory.ts:81  word: 'query' becomes 'never'
+  src/memory.ts:81  word: 'query' becomes 'sometimes'
+  src/memory.ts:81  word: 'query' becomes 'often'
+  src/memory.ts:118  number: 1000 becomes 1001
+  src/memory.ts:124  compare: > becomes >=
+  src/memory.ts:146  number: 0 becomes 1
+  src/memory.ts:151  word: 'embedder' becomes 'often'
+  src/memory.ts:151  word: 'embedder' becomes 'assistant'
+  src/memory.ts:151  compare: === becomes !==
+  src/memory.ts:155  arithmetic: + becomes -
+  src/memory.ts:156  word: 'passage' becomes 'never'
+  src/memory.ts:156  word: 'passage' becomes 'often'
+  src/memory.ts:156  word: 'passage' becomes 'assistant'
+  src/memory.ts:159  word: 'embedder' becomes 'passage'
+  src/permissions.ts:22  word: 'ok' becomes 'channel'
+  src/permissions.ts:22  word: 'muted' becomes 'ok'
+  src/permissions.ts:22  word: 'channel' becomes 'ok'
+  src/permissions.ts:22  word: 'channel' becomes 'muted'
+  src/permissions.ts:23  compare: > becomes >=
+  src/permissions.ts:24  logic: && becomes ||
+  src/permissions.ts:24  word: 'channel' becomes 'ok'
+  src/permissions.ts:25  word: 'ok' becomes 'muted'
+
+run 2 of 7. 1 property: timers-model
+$ node --import tsx verify/timers.check.mjs
+mutate timers-model
+files src/tools/timers.ts
+planted 60 of 238 possible edits (sampled, seed 1, at most 60).
+killed    3. The check failed on a planted defect.
+survived  57. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     3 of 60 caught of the defects that ran, 5%.
+
+survivors. Each is a defect the check did not notice.
+  src/tools/timers.ts:5  word: 'timer' becomes 'stopwatch'
+  src/tools/timers.ts:5  word: 'timer' becomes 'cancelled'
+  src/tools/timers.ts:5  word: 'timer' becomes 'en-US'
+  src/tools/timers.ts:5  word: 'reminder' becomes 'pending'
+  src/tools/timers.ts:5  word: 'reminder' becomes 'cancelled'
+  src/tools/timers.ts:5  word: 'stopwatch' becomes 'timer'
+  src/tools/timers.ts:12  word: 'pending' becomes 'reminder'
+  src/tools/timers.ts:12  word: 'cancelled' becomes 'stopwatch'
+  src/tools/timers.ts:17  number: 366 becomes 367
+  src/tools/timers.ts:23  condition: /^\d+$/.test(t) becomes false
+  src/tools/timers.ts:29  number: 86400 becomes 86401
+  src/tools/timers.ts:29  number: 3600 becomes 3601
+  src/tools/timers.ts:29  number: 3600 becomes 3601
+  src/tools/timers.ts:29  number: 60 becomes 61
+  src/tools/timers.ts:29  number: 1 becomes 0
+  src/tools/timers.ts:29  number: 1 becomes 0
+  src/tools/timers.ts:29  arithmetic: * becomes /
+  src/tools/timers.ts:32  compare: === becomes !==
+  src/tools/timers.ts:38  word: 'en-US' becomes 'reminder'
+  src/tools/timers.ts:38  word: 'h23' becomes 'timer'
+  src/tools/timers.ts:38  word: 'h23' becomes 'stopwatch'
+  src/tools/timers.ts:38  word: 'h23' becomes 'done'
+  src/tools/timers.ts:38  word: 'numeric' becomes 'reminder'
+  src/tools/timers.ts:38  word: 'numeric' becomes 'stopwatch'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'stopwatch'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'cancelled'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'done'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'reminder'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'pending'
+  src/tools/timers.ts:42  arithmetic: / becomes *
+  src/tools/timers.ts:42  number: 1000 becomes 1001
+  src/tools/timers.ts:48  arithmetic: + becomes -
+  src/tools/timers.ts:51  arithmetic: + becomes -
+  src/tools/timers.ts:52  arithmetic: - becomes +
+  src/tools/timers.ts:52  number: 3 becomes 4
+  src/tools/timers.ts:53  number: 5 becomes 6
+  src/tools/timers.ts:54  condition: +m[4] > 23 || +m[5] > 59 becomes true
+  src/tools/timers.ts:54  compare: > becomes >=
+  src/tools/timers.ts:54  number: 23 becomes 24
+  src/tools/timers.ts:56  operand: delete && at <= now
+  src/tools/timers.ts:56  compare: <= becomes <
+  src/tools/timers.ts:63  number: 60 becomes 61
+  src/tools/timers.ts:64  number: 60 becomes 61
+  src/tools/timers.ts:65  logic: && becomes ||
+  src/tools/timers.ts:65  logic: || becomes &&
+  src/tools/timers.ts:75  word: 'reminder' becomes 'timer'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'stopwatch'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'cancelled'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'en-US'
+  src/tools/timers.ts:76  arithmetic: - becomes +
+  src/tools/timers.ts:76  compare: > becomes >=
+  src/tools/timers.ts:100  word: 'started' becomes 'done'
+  src/tools/timers.ts:100  word: 'running' becomes 'stopwatch'
+  src/tools/timers.ts:101  word: 'running' becomes 'reminder'
+  src/tools/timers.ts:101  word: 'running' becomes 'stopwatch'
+  src/tools/timers.ts:103  word: 'started' becomes 'timer'
+  src/tools/timers.ts:115  arithmetic: - becomes +
+
+run 3 of 7. 1 property: privacy-isolation
+$ npx vitest run test/privacy.test.ts
+mutate privacy-isolation
+files src/chat.ts, src/llm/index.ts, src/memory.ts, src/prompt.ts
+planted 60 of 494 possible edits (sampled, seed 1, at most 60).
+killed    19. The check failed on a planted defect.
+survived  41. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     19 of 60 caught of the defects that ran, 31.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/chat.ts:100  word: 'chat' becomes 'Claudius'
+  src/chat.ts:103  number: 0 becomes 1
+  src/chat.ts:111  word: 'tool' becomes 'chat'
+  src/chat.ts:114  word: 'user' becomes 'assistant'
+  src/chat.ts:114  word: 'user' becomes 'tool'
+  src/chat.ts:115  word: 'Claudius' becomes 'system'
+  src/chat.ts:119  word: 'user' becomes 'assistant'
+  src/chat.ts:139  word: 'system' becomes 'chat'
+  src/chat.ts:145  word: 'user' becomes 'system'
+  src/chat.ts:145  word: 'user' becomes 'chat'
+  src/chat.ts:145  word: 'user' becomes 'claudius'
+  src/chat.ts:145  word: 'user' becomes 'tool'
+  src/chat.ts:145  word: 'claudius' becomes 'assistant'
+  src/chat.ts:145  word: 'claudius' becomes 'system'
+  src/chat.ts:145  word: 'claudius' becomes 'tool'
+  src/chat.ts:145  word: 'claudius' becomes 'Claudius'
+  src/chat.ts:189  word: 'never' becomes 'chat'
+  src/chat.ts:190  word: 'string' becomes 'system'
+  src/chat.ts:191  number: 10 becomes 11
+  src/chat.ts:192  word: 'string' becomes 'Claudius'
+  src/chat.ts:195  word: 'string' becomes 'user'
+  src/llm/index.ts:26  arithmetic: + becomes -
+  src/llm/index.ts:55  condition: env.baseUrl && env.apiKey becomes false
+  src/llm/index.ts:71  throw: delete throw new ConfigError(`no provider configured for model "${req.model}" (check...
+  src/memory.ts:6  word: 'sometimes' becomes 'passage'
+  src/memory.ts:46  word: 'user' becomes 'sometimes'
+  src/memory.ts:46  word: 'assistant' becomes 'often'
+  src/memory.ts:66  word: 'passage' becomes 'never'
+  src/memory.ts:75  number: 8 becomes 9
+  src/memory.ts:124  number: 0 becomes 1
+  src/memory.ts:151  number: 0 becomes 1
+  src/memory.ts:156  word: 'passage' becomes 'sometimes'
+  src/memory.ts:159  word: 'embedder' becomes 'sometimes'
+  src/memory.ts:159  word: 'embedder' becomes 'assistant'
+  src/prompt.ts:4  word: 'de' becomes 'en'
+  src/prompt.ts:4  word: 'de' becomes 'often'
+  src/prompt.ts:4  word: 'en' becomes 'de'
+  src/prompt.ts:16  word: 'en' becomes 'sometimes'
+  src/prompt.ts:34  word: 'sometimes' becomes 'never'
+  src/prompt.ts:56  condition: m becomes false
+  src/prompt.ts:61  condition: i.groupNote becomes false
+
+run 4 of 7. 1 property: admin-gate
+$ npx vitest run test/interactions.test.ts test/settings.test.ts test/settings-ui.test.ts
+mutate admin-gate
+files src/commands/handlers.ts, src/commands/settingsUi.ts, src/permissions.ts, src/settings.ts
+planted 60 of 1514 possible edits (sampled, seed 1, at most 60).
+killed    22. The check failed on a planted defect.
+survived  38. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     22 of 60 caught of the defects that ran, 36.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/commands/handlers.ts:46  operand: delete && isSettingsComponent(i.customId)
+  src/commands/handlers.ts:50  condition: i.isButton() && i.customId.startsWith('quiz:') becomes true
+  src/commands/handlers.ts:50  operand: delete && i.customId.startsWith('quiz:')
+  src/commands/handlers.ts:126  word: 'started' becomes 'quiz'
+  src/commands/handlers.ts:137  word: 'when' becomes 'youtube'
+  src/commands/handlers.ts:137  word: 'when' becomes 'roastme'
+  src/commands/handlers.ts:137  boolean: true becomes false
+  src/commands/handlers.ts:172  word: 'question' becomes 'youtube'
+  src/commands/handlers.ts:174  word: 'hours' becomes 'timers'
+  src/commands/handlers.ts:174  number: 24 becomes 25
+  src/commands/handlers.ts:230  word: 'user' becomes 'search'
+  src/commands/handlers.ts:231  word: 'ban' becomes 'timers'
+  src/commands/handlers.ts:251  condition: i.guildId becomes false
+  src/commands/settingsUi.ts:21  word: 'voice' becomes 'persona'
+  src/commands/settingsUi.ts:21  word: 'persona' becomes 'permissions'
+  src/commands/settingsUi.ts:23  word: 'dailyQuestion' becomes 'persona'
+  src/commands/settingsUi.ts:80  word: 'wake' becomes 'persona'
+  src/commands/settingsUi.ts:84  word: 'low' becomes 'features'
+  src/commands/settingsUi.ts:89  word: 'persona' becomes 'limits'
+  src/commands/settingsUi.ts:100  word: 'en' becomes 'persona'
+  src/commands/settingsUi.ts:100  word: 'en' becomes 'limits'
+  src/commands/settingsUi.ts:151  number: 0 becomes 1
+  src/commands/settingsUi.ts:155  word: 'ai' becomes 'persona'
+  src/commands/settingsUi.ts:156  word: 'language' becomes 'permissions'
+  src/commands/settingsUi.ts:157  word: 'features' becomes 'language'
+  src/commands/settingsUi.ts:158  word: 'permissions' becomes 'persona'
+  src/commands/settingsUi.ts:158  word: 'permissions' becomes 'limits'
+  src/commands/settingsUi.ts:174  word: 'chat' becomes 'persona'
+  src/commands/settingsUi.ts:175  word: 'gate' becomes 'voice'
+  src/commands/settingsUi.ts:205  word: 'local' becomes 'language'
+  src/commands/settingsUi.ts:205  word: 'local' becomes 'features'
+  src/commands/settingsUi.ts:224  word: 'en' becomes 'ai'
+  src/commands/settingsUi.ts:224  word: 'en' becomes 'limits'
+  src/commands/settingsUi.ts:237  compare: < becomes <=
+  src/settings.ts:7  word: 'quiz' becomes 'roastme'
+  src/settings.ts:7  word: 'poll' becomes 'quiz'
+  src/settings.ts:7  word: 'dailyQuestion' becomes 'quiz'
+  src/settings.ts:10  word: 'en' becomes 'timers'
+
+run 5 of 7. 1 property: chat-limits
+$ npx vitest run test/chat.test.ts
+mutate chat-limits
+files src/chat.ts, src/llm/index.ts, src/prompt.ts, src/tools/index.ts
+planted 60 of 729 possible edits (sampled, seed 1, at most 60).
+killed    19. The check failed on a planted defect.
+survived  41. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     19 of 60 caught of the defects that ran, 31.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/chat.ts:27  word: 'user' becomes 'tool'
+  src/chat.ts:27  word: 'user' becomes 'Claudius'
+  src/chat.ts:104  number: 800 becomes 801
+  src/chat.ts:119  compare: === becomes !==
+  src/chat.ts:119  word: 'user' becomes 'chat'
+  src/chat.ts:127  condition: this.updating.has(userId) || !this.memory.isOptedIn(userId) becomes true
+  src/chat.ts:131  condition: !msgs.length becomes false
+  src/chat.ts:141  word: 'user' becomes 'tool'
+  src/chat.ts:150  word: 'profile' becomes 'assistant'
+  src/chat.ts:150  word: 'profile' becomes 'tool'
+  src/chat.ts:184  logic: && becomes ||
+  src/chat.ts:186  compare: === becomes !==
+  src/chat.ts:189  word: 'never' becomes 'Claudius'
+  src/chat.ts:189  word: 'sometimes' becomes 'tool'
+  src/chat.ts:191  word: 'string' becomes 'Claudius'
+  src/chat.ts:191  number: 0 becomes 1
+  src/chat.ts:191  number: 10 becomes 11
+  src/chat.ts:192  word: 'string' becomes 'system'
+  src/prompt.ts:4  word: 'de' becomes 'sometimes'
+  src/prompt.ts:16  word: 'de' becomes 'utf8'
+  src/prompt.ts:16  word: 'en' becomes 'never'
+  src/tools/index.ts:25  word: 'object' becomes 'youtube_search'
+  src/tools/index.ts:43  word: 'query' becomes 'features'
+  src/tools/index.ts:46  number: 1 becomes 0
+  src/tools/index.ts:55  word: 'duration' becomes 'features'
+  src/tools/index.ts:55  word: 'duration' becomes 'search'
+  src/tools/index.ts:59  word: 'timer' becomes 'search'
+  src/tools/index.ts:59  word: 'timer' becomes 'query'
+  src/tools/index.ts:90  word: 'name' becomes 'features'
+  src/tools/index.ts:100  word: 'string' becomes 'query'
+  src/tools/index.ts:100  word: 'stop' becomes 'search'
+  src/tools/index.ts:100  word: 'status' becomes 'features'
+  src/tools/index.ts:100  word: 'action' becomes 'query'
+  src/tools/index.ts:114  word: 'roll_dice' becomes 'search'
+  src/tools/index.ts:115  word: 'dice' becomes 'query'
+  src/tools/index.ts:118  word: 'string' becomes 'youtube_search'
+  src/tools/index.ts:118  word: 'pick' becomes 'web_search'
+  src/tools/index.ts:118  word: 'integer' becomes 'object'
+  src/tools/index.ts:129  word: 'pick' becomes 'features'
+  src/tools/index.ts:133  number: 6 becomes 7
+  src/tools/index.ts:133  number: 1000 becomes 1001
+
+run 6 of 7. 1 property: fun-rules
+$ npx vitest run test/fun.test.ts
+mutate fun-rules
+files src/fun.ts, src/tools/index.ts
+planted 60 of 594 possible edits (sampled, seed 1, at most 60).
+killed    17. The check failed on a planted defect.
+survived  43. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     17 of 60 caught of the defects that ran, 28.3%.
+
+survivors. Each is a defect the check did not notice.
+  src/fun.ts:61  word: 'system' becomes 'user'
+  src/fun.ts:64  word: 'user' becomes 'de'
+  src/fun.ts:78  number: 5 becomes 6
+  src/fun.ts:90  word: 'system' becomes 'user'
+  src/fun.ts:91  word: 'user' becomes 'English'
+  src/fun.ts:94  word: 'poll' becomes 'user'
+  src/fun.ts:113  word: 'user' becomes 'de'
+  src/fun.ts:113  word: 'user' becomes 'quiz'
+  src/fun.ts:116  word: 'roast' becomes 'system'
+  src/fun.ts:128  word: 'system' becomes 'de'
+  src/fun.ts:128  word: 'system' becomes 'user'
+  src/fun.ts:132  word: 'summary' becomes 'system'
+  src/fun.ts:169  word: 'system' becomes 'de'
+  src/fun.ts:173  word: 'daily' becomes 'string'
+  src/tools/index.ts:25  word: 'object' becomes 'search'
+  src/tools/index.ts:25  word: 'object' becomes 'youtube_search'
+  src/tools/index.ts:30  word: 'search' becomes 'string'
+  src/tools/index.ts:34  condition: !ctx.keys.tavily becomes true
+  src/tools/index.ts:40  word: 'youtube_search' becomes 'search'
+  src/tools/index.ts:43  word: 'query' becomes 'search'
+  src/tools/index.ts:52  word: 'set_timer' becomes 'web_search'
+  src/tools/index.ts:55  word: 'duration' becomes 'search'
+  src/tools/index.ts:59  word: 'Timer' becomes 'object'
+  src/tools/index.ts:67  word: 'text' becomes 'object'
+  src/tools/index.ts:67  word: 'text' becomes 'search'
+  src/tools/index.ts:77  word: 'timers' becomes 'query'
+  src/tools/index.ts:82  word: 'stopwatch' becomes 'search'
+  src/tools/index.ts:88  word: 'timers' becomes 'object'
+  src/tools/index.ts:97  word: 'stopwatch' becomes 'string'
+  src/tools/index.ts:100  word: 'string' becomes 'query'
+  src/tools/index.ts:100  word: 'start' becomes 'query'
+  src/tools/index.ts:100  word: 'action' becomes 'web_search'
+  src/tools/index.ts:100  word: 'action' becomes 'search'
+  src/tools/index.ts:103  word: 'start' becomes 'query'
+  src/tools/index.ts:104  compare: === becomes !==
+  src/tools/index.ts:105  word: 'stop' becomes 'string'
+  src/tools/index.ts:105  word: 'stop' becomes 'query'
+  src/tools/index.ts:118  word: 'string' becomes 'web_search'
+  src/tools/index.ts:118  word: 'pick' becomes 'search'
+  src/tools/index.ts:118  word: 'integer' becomes 'search'
+  src/tools/index.ts:118  word: 'array' becomes 'string'
+  src/tools/index.ts:119  word: 'kind' becomes 'query'
+  src/tools/index.ts:128  compare: < becomes <=
+
+run 7 of 7. 1 property: timer-parsing
+$ npx vitest run test/timers.test.ts
+mutate timer-parsing
+files src/tools/timers.ts
+planted 60 of 238 possible edits (sampled, seed 1, at most 60).
+killed    34. The check failed on a planted defect.
+survived  26. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     34 of 60 caught of the defects that ran, 56.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/tools/timers.ts:5  word: 'timer' becomes 'stopwatch'
+  src/tools/timers.ts:5  word: 'timer' becomes 'cancelled'
+  src/tools/timers.ts:5  word: 'timer' becomes 'en-US'
+  src/tools/timers.ts:5  word: 'reminder' becomes 'pending'
+  src/tools/timers.ts:5  word: 'reminder' becomes 'cancelled'
+  src/tools/timers.ts:5  word: 'stopwatch' becomes 'timer'
+  src/tools/timers.ts:12  word: 'pending' becomes 'reminder'
+  src/tools/timers.ts:12  word: 'cancelled' becomes 'stopwatch'
+  src/tools/timers.ts:17  number: 366 becomes 367
+  src/tools/timers.ts:29  number: 86400 becomes 86401
+  src/tools/timers.ts:29  number: 60 becomes 61
+  src/tools/timers.ts:29  number: 1 becomes 0
+  src/tools/timers.ts:29  number: 1 becomes 0
+  src/tools/timers.ts:38  word: 'en-US' becomes 'reminder'
+  src/tools/timers.ts:51  arithmetic: + becomes -
+  src/tools/timers.ts:54  compare: > becomes >=
+  src/tools/timers.ts:54  number: 23 becomes 24
+  src/tools/timers.ts:56  compare: <= becomes <
+  src/tools/timers.ts:75  word: 'reminder' becomes 'timer'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'stopwatch'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'cancelled'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'en-US'
+  src/tools/timers.ts:76  arithmetic: - becomes +
+  src/tools/timers.ts:76  compare: > becomes >=
+  src/tools/timers.ts:100  word: 'started' becomes 'done'
+  src/tools/timers.ts:100  word: 'running' becomes 'stopwatch'
+
+next. Read the survivors, the weakest check first. For each one that is a gap in the check, add a case that fails with that defect in, then run this again. --min <percent> makes a score under it exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.

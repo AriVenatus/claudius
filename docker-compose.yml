@@ -1,0 +1,25 @@
+services:
+  claudius:
+    build: .
+    image: claudius:latest
+    env_file: .env
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+
+  # Copies the database once a day (first copy right at start) and keeps the last 14 days.
+  backup:
+    image: alpine:3.21
+    volumes:
+      - ./data:/data
+      - ${BACKUP_DIR:-./backups}:/backups
+    command: >
+      sh -c "apk add --no-cache sqlite >/dev/null &&
+             while true; do
+               if [ -f /data/claudius.db ]; then
+                 sqlite3 /data/claudius.db \".backup /backups/claudius-$$(date +%F).db\";
+                 find /backups -name 'claudius-*.db' -mtime +14 -delete;
+               fi;
+               sleep 86400;
+             done"
+    restart: unless-stopped

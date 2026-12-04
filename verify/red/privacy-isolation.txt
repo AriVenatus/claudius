@@ -1,0 +1,38 @@
+# made by 100x verify mutate
+# command: npx vitest run test/privacy.test.ts
+# defect: src/chat.ts:33 number: 8 becomes 9
+# exit: 1
+# digest: a2955dd734481102
+FAIL  privacy-isolation. a planted defect made the check fail at src/chat.ts:33: number: 8 becomes 9 (exit 1)
+RUN  v5.1.2 <project>
+
+ ❯ test/privacy.test.ts (11 tests | 1 failed) 77ms
+   ❯ control: an opted-in conversation writes exactly the expected rows (1)
+     × 8 turns -> 16 messages, then one memory update -> facts, profile, episode 32ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/privacy.test.ts > control: an opted-in conversation writes exactly the expected rows > 8 turns -> 16 messages, then one memory update -> facts, profile, episode
+AssertionError: expected +0 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ ❯ test/privacy.test.ts:40:24
+     38|     const rows = rowsFor(db, 'ari');
+     39|     expect(rows.messages).toBe(16);
+     40|     expect(rows.facts).toBe(2);
+       |                        ^
+     41|     expect(rows.episodes).toBe(1);
+     42|     expect(rows.profiles).toBe(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  01:02:11
+   Duration  491ms (import 54%, transform 25%, tests 19%, worker 1%)

@@ -1,0 +1,136 @@
+$ node --import tsx verify/timers.check.mjs
+mutate timers-model
+files src/tools/timers.ts
+planted 60 of 238 possible edits (sampled, seed 1, at most 60).
+killed    3. The check failed on a planted defect.
+survived  57. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     3 of 60 caught of the defects that ran, 5%.
+
+survivors. Each is a defect the check did not notice.
+  src/tools/timers.ts:5  word: 'timer' becomes 'stopwatch'
+  src/tools/timers.ts:5  word: 'timer' becomes 'cancelled'
+  src/tools/timers.ts:5  word: 'timer' becomes 'en-US'
+  src/tools/timers.ts:5  word: 'reminder' becomes 'pending'
+  src/tools/timers.ts:5  word: 'reminder' becomes 'cancelled'
+  src/tools/timers.ts:5  word: 'stopwatch' becomes 'timer'
+  src/tools/timers.ts:12  word: 'pending' becomes 'reminder'
+  src/tools/timers.ts:12  word: 'cancelled' becomes 'stopwatch'
+  src/tools/timers.ts:17  number: 366 becomes 367
+  src/tools/timers.ts:23  condition: /^\d+$/.test(t) becomes false
+  src/tools/timers.ts:29  number: 86400 becomes 86401
+  src/tools/timers.ts:29  number: 3600 becomes 3601
+  src/tools/timers.ts:29  number: 3600 becomes 3601
+  src/tools/timers.ts:29  number: 60 becomes 61
+  src/tools/timers.ts:29  number: 1 becomes 0
+  src/tools/timers.ts:29  number: 1 becomes 0
+  src/tools/timers.ts:29  arithmetic: * becomes /
+  src/tools/timers.ts:32  compare: === becomes !==
+  src/tools/timers.ts:38  word: 'en-US' becomes 'reminder'
+  src/tools/timers.ts:38  word: 'h23' becomes 'timer'
+  src/tools/timers.ts:38  word: 'h23' becomes 'stopwatch'
+  src/tools/timers.ts:38  word: 'h23' becomes 'done'
+  src/tools/timers.ts:38  word: 'numeric' becomes 'reminder'
+  src/tools/timers.ts:38  word: 'numeric' becomes 'stopwatch'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'stopwatch'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'cancelled'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'done'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'reminder'
+  src/tools/timers.ts:38  word: '2-digit' becomes 'pending'
+  src/tools/timers.ts:42  arithmetic: / becomes *
+  src/tools/timers.ts:42  number: 1000 becomes 1001
+  src/tools/timers.ts:48  arithmetic: + becomes -
+  src/tools/timers.ts:51  arithmetic: + becomes -
+  src/tools/timers.ts:52  arithmetic: - becomes +
+  src/tools/timers.ts:52  number: 3 becomes 4
+  src/tools/timers.ts:53  number: 5 becomes 6
+  src/tools/timers.ts:54  condition: +m[4] > 23 || +m[5] > 59 becomes true
+  src/tools/timers.ts:54  compare: > becomes >=
+  src/tools/timers.ts:54  number: 23 becomes 24
+  src/tools/timers.ts:56  operand: delete && at <= now
+  src/tools/timers.ts:56  compare: <= becomes <
+  src/tools/timers.ts:63  number: 60 becomes 61
+  src/tools/timers.ts:64  number: 60 becomes 61
+  src/tools/timers.ts:65  logic: && becomes ||
+  src/tools/timers.ts:65  logic: || becomes &&
+  src/tools/timers.ts:75  word: 'reminder' becomes 'timer'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'stopwatch'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'cancelled'
+  src/tools/timers.ts:75  word: 'reminder' becomes 'en-US'
+  src/tools/timers.ts:76  arithmetic: - becomes +
+  src/tools/timers.ts:76  compare: > becomes >=
+  src/tools/timers.ts:100  word: 'started' becomes 'done'
+  src/tools/timers.ts:100  word: 'running' becomes 'stopwatch'
+  src/tools/timers.ts:101  word: 'running' becomes 'reminder'
+  src/tools/timers.ts:101  word: 'running' becomes 'stopwatch'
+  src/tools/timers.ts:103  word: 'started' becomes 'timer'
+  src/tools/timers.ts:115  arithmetic: - becomes +
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  src/tools/timers.ts:5  word: 'timer' becomes 'stopwatch'
+  survived  src/tools/timers.ts:5  word: 'timer' becomes 'cancelled'
+  survived  src/tools/timers.ts:5  word: 'timer' becomes 'en-US'
+  survived  src/tools/timers.ts:5  word: 'reminder' becomes 'pending'
+  survived  src/tools/timers.ts:5  word: 'reminder' becomes 'cancelled'
+  survived  src/tools/timers.ts:5  word: 'stopwatch' becomes 'timer'
+  survived  src/tools/timers.ts:12  word: 'pending' becomes 'reminder'
+  survived  src/tools/timers.ts:12  word: 'cancelled' becomes 'stopwatch'
+  killed    src/tools/timers.ts:15  compare: > becomes >=. exit 1
+  survived  src/tools/timers.ts:17  number: 366 becomes 367
+  survived  src/tools/timers.ts:23  condition: /^\d+$/.test(t) becomes false
+  survived  src/tools/timers.ts:29  number: 86400 becomes 86401
+  survived  src/tools/timers.ts:29  number: 3600 becomes 3601
+  survived  src/tools/timers.ts:29  number: 3600 becomes 3601
+  survived  src/tools/timers.ts:29  number: 60 becomes 61
+  survived  src/tools/timers.ts:29  number: 1 becomes 0
+  survived  src/tools/timers.ts:29  number: 1 becomes 0
+  survived  src/tools/timers.ts:29  arithmetic: * becomes /
+  survived  src/tools/timers.ts:32  compare: === becomes !==
+  survived  src/tools/timers.ts:38  word: 'en-US' becomes 'reminder'
+  survived  src/tools/timers.ts:38  word: 'h23' becomes 'timer'
+  survived  src/tools/timers.ts:38  word: 'h23' becomes 'stopwatch'
+  survived  src/tools/timers.ts:38  word: 'h23' becomes 'done'
+  survived  src/tools/timers.ts:38  word: 'numeric' becomes 'reminder'
+  survived  src/tools/timers.ts:38  word: 'numeric' becomes 'stopwatch'
+  survived  src/tools/timers.ts:38  word: '2-digit' becomes 'stopwatch'
+  survived  src/tools/timers.ts:38  word: '2-digit' becomes 'cancelled'
+  survived  src/tools/timers.ts:38  word: '2-digit' becomes 'done'
+  survived  src/tools/timers.ts:38  word: '2-digit' becomes 'reminder'
+  survived  src/tools/timers.ts:38  word: '2-digit' becomes 'pending'
+  survived  src/tools/timers.ts:42  arithmetic: / becomes *
+  survived  src/tools/timers.ts:42  number: 1000 becomes 1001
+  survived  src/tools/timers.ts:48  arithmetic: + becomes -
+  survived  src/tools/timers.ts:51  arithmetic: + becomes -
+  survived  src/tools/timers.ts:52  arithmetic: - becomes +
+  survived  src/tools/timers.ts:52  number: 3 becomes 4
+  survived  src/tools/timers.ts:53  number: 5 becomes 6
+  survived  src/tools/timers.ts:54  condition: +m[4] > 23 || +m[5] > 59 becomes true
+  survived  src/tools/timers.ts:54  compare: > becomes >=
+  survived  src/tools/timers.ts:54  number: 23 becomes 24
+  survived  src/tools/timers.ts:56  operand: delete && at <= now
+  survived  src/tools/timers.ts:56  compare: <= becomes <
+  survived  src/tools/timers.ts:63  number: 60 becomes 61
+  survived  src/tools/timers.ts:64  number: 60 becomes 61
+  survived  src/tools/timers.ts:65  logic: && becomes ||
+  survived  src/tools/timers.ts:65  logic: || becomes &&
+  survived  src/tools/timers.ts:75  word: 'reminder' becomes 'timer'
+  survived  src/tools/timers.ts:75  word: 'reminder' becomes 'stopwatch'
+  survived  src/tools/timers.ts:75  word: 'reminder' becomes 'cancelled'
+  survived  src/tools/timers.ts:75  word: 'reminder' becomes 'en-US'
+  survived  src/tools/timers.ts:76  arithmetic: - becomes +
+  survived  src/tools/timers.ts:76  compare: > becomes >=
+  killed    src/tools/timers.ts:76  throw: delete throw new Error('time out of range');. exit 1
+  survived  src/tools/timers.ts:100  word: 'started' becomes 'done'
+  survived  src/tools/timers.ts:100  word: 'running' becomes 'stopwatch'
+  survived  src/tools/timers.ts:101  word: 'running' becomes 'reminder'
+  survived  src/tools/timers.ts:101  word: 'running' becomes 'stopwatch'
+  survived  src/tools/timers.ts:103  word: 'started' becomes 'timer'
+  survived  src/tools/timers.ts:115  arithmetic: - becomes +
+  killed    src/tools/timers.ts:123  number: 1 becomes 0. exit 1

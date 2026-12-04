@@ -1,0 +1,147 @@
+# Claudius
+
+Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über ein beliebiges KI-Modell, lernt, wie jeder User schreibt (nach Opt-in), spiegelt den Ton innerhalb fester Grenzen und erledigt Alltagskram: Websuche, YouTube-Links, Timer, Erinnerungen, Umfragen, Quiz und mehr. Eingestellt wird alles direkt in Discord.
+
+🇬🇧 [English README](README.md)
+
+> **Stand:** Phase 1, Text-Chat. Voice (zuhören und sprechen im Voice-Channel) kommt in Phase 2.
+
+## Funktionen
+
+| | |
+|---|---|
+| 💬 **Chat** | Antwortet auf @Erwähnung, auf Antworten auf seine Nachrichten und per DM. Deutsch und Englisch. |
+| 🧠 **Gedächtnis pro User** | Nach `/optin`: Fakten, Stil-Profil und kurze Zusammenfassungen früherer Gespräche. Abgerufen wird nach Bedeutung. |
+| 🪞 **Spiegeln** | Frech zu Frechen, höflich zu Höflichen. Feste Grenzen (siehe unten) gelten immer. |
+| 🔎 **Recherche** | Websuche (Tavily) und YouTube-Suche: Link, Titel und Vorschaubild kommen in den Chat. Kein Abspielen. |
+| ⏲️ **Zeit** | Mehrere benannte Timer, Stoppuhr, Erinnerungen. Überleben einen Neustart. |
+| 🎲 **Spaß** | `/roastme`, `/quiz` mit Punktestand, `/umfrage` (auch aus einem Satz), Würfel, Münze, Zufallsauswahl, `/zusammenfassung`, Tagesfrage. |
+| ⚙️ **Einstellungen in Discord** | `/einstellungen` für Modelle, Persönlichkeit, Sprache, Funktionen, Limits, Rechte und Voice. |
+| 🛡️ **Admin** | Stummschalten, erlaubte Channels, User sperren, Daten anderer ansehen oder löschen, `/stats`, Tageslimit für Kosten. |
+
+## Schnellstart
+
+### 1. Discord-Anwendung anlegen
+
+1. Unter <https://discord.com/developers/applications> auf **New Application** klicken.
+2. Unter **Bot** auf **Reset Token** klicken und den Token kopieren. Er kommt in `DISCORD_TOKEN`.
+3. Ebenfalls unter **Bot**, bei **Privileged Gateway Intents**, einschalten:
+   - **Message Content Intent**: damit Claudius lesen kann, was man ihm schreibt
+   - **Server Members Intent**: für die Prüfung der Admin-Rollen
+
+   Bis 100 Server ist das nur ein Schalter, ohne Verifizierung.
+4. Unter **Bot** den Schalter **Public Bot** ausschalten, damit nur du Claudius auf Server holen kannst. Das Gedächtnis gilt serverübergreifend, also hol ihn nur auf Server, denen du vertraust.
+5. Unter **OAuth2, URL Generator** die Scopes `bot` und `applications.commands` wählen, dazu die Bot-Rechte *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History* und *Send Polls*. Die URL öffnen und den Bot auf deinen Server holen.
+
+### 2. Konfigurieren
+
+```bash
+git clone <dieses Repo> claudius && cd claudius
+cp .env.example .env    # dann ausfüllen
+```
+
+Mindestens nötig sind `DISCORD_TOKEN`, `OWNER_ID` (deine eigene User-ID) und ein KI-Schlüssel: `LLM_API_KEY` für Abacus RouteLLM oder einen anderen OpenAI-kompatiblen Anbieter, oder `ANTHROPIC_API_KEY`. Ohne Schlüssel kannst du ihn mit `LLM_FAKE=1` trotzdem ausprobieren. Jede Variable ist in `.env.example` erklärt.
+
+### 3. Mit Docker starten (empfohlen)
+
+```bash
+mkdir -p data backups   # als dein User anlegen, damit der Container (uid 1000) schreiben darf
+docker compose up -d --build
+docker compose logs -f claudius
+```
+
+Damit wird das Image gebaut, Claudius gestartet, und ein kleiner Backup-Container startet mit. Er kopiert die Datenbank einmal täglich nach `BACKUP_DIR` (Standard `./backups`) und behält 14 Tage. Die Daten liegen in `./data`: die SQLite-Datenbank und das Embedding-Modell, das einmalig heruntergeladen wird (ca. 120 MB).
+
+#### Image von Hand bauen
+
+```bash
+docker build -t claudius:latest .
+docker run -d --name claudius --env-file .env -v "$PWD/data:/data" --restart unless-stopped claudius:latest
+```
+
+Das Image basiert auf `node:22-bookworm-slim` und enthält nur die Produktiv-Abhängigkeiten. Es läuft als unprivilegierter User `node`, und alle Daten liegen in `/data`. Aktualisieren: `git pull && docker compose up -d --build`.
+
+### Ohne Docker
+
+Node 22 oder neuer:
+
+```bash
+npm ci
+npm run dev        # liest .env, startet bei Änderungen neu
+npm test           # Offline-Tests, ohne API-Schlüssel
+npm run smoke      # prüft deine .env gegen echtes Discord und dein KI-Modell
+```
+
+Setz `DEV_GUILD_ID` auf deinen Test-Server, dann erscheinen die Slash-Commands sofort. Global registriert dauert es bis zu einer Stunde.
+
+## Modelle wählen
+
+Claudius spricht mit jeder **OpenAI-kompatiblen** API über `LLM_BASE_URL` und `LLM_API_KEY`:
+
+| Anbieter | `LLM_BASE_URL` |
+|---|---|
+| Abacus RouteLLM (Standard, viele Modelle mit einem Schlüssel) | `https://routellm.abacus.ai/v1` |
+| OpenRouter | `https://openrouter.ai/api/v1` |
+| OpenAI | `https://api.openai.com/v1` |
+| Groq | `https://api.groq.com/openai/v1` |
+| Ollama (lokal) | `http://localhost:11434/v1` |
+
+Unter **/einstellungen, KI & Modelle** stellst du pro Server drei Modelle ein. Standard ist `claude-haiku-4-5`, das Abacus und die Claude-API verstehen; bei anderen Anbietern trägst du dort zuerst eigene Modellnamen ein. Die Modellnamen trägst du so ein, wie dein Anbieter sie listet; bei Abacus über `GET /v1/models`.
+
+- **Chat-Modell**: für Gespräche und Tools. Es muss Tool-Aufrufe können; `npm run smoke` prüft das.
+- **Gate-Modell**: ein günstiges Ja/Nein-Modell, das entscheidet, wann Claudius sich einmischt. Es wird im Voice-Channel genutzt (Phase 2).
+- **Gedächtnis-Modell**: ein günstiges Modell, das aus Gesprächen Fakten und ein Stil-Profil macht.
+
+Mit dem Präfix `anthropic:` (z. B. `anthropic:claude-haiku-4-5`) läuft das Modell über die native Claude-API mit `ANTHROPIC_API_KEY`. Das Modell `fake` antwortet offline.
+
+**Kosten.** Jeder Aufruf wird über `config/prices.json` bepreist (USD pro 1 Mio. Tokens). Unbekannte Modelle nutzen `default`, trag deine Modelle dort also für genaue Zahlen ein. Pro Server gibt es ein Tagesbudget (Standard 1 $). Ist es aufgebraucht, pausiert Claudius bis Mitternacht UTC. `/stats` zeigt die Ausgaben.
+
+## Befehle
+
+| Befehl | Was er tut |
+|---|---|
+| `/optin` | Claudius darf sich an dich erinnern. |
+| `/profil` | Zeigt alles, was über dich gespeichert ist. Admins können andere ansehen. |
+| `/vergiss` | Löscht alles über dich und beendet das Merken. Mit `fakt:<ID>` nur einen einzelnen Fakt. Admins können das auch für andere tun. |
+| `/timer start\|liste\|abbrechen` | Benannte Countdown-Timer. |
+| `/stoppuhr` | Starten, stoppen oder Stand abfragen. |
+| `/erinnerung` | `2h`, `18:00`, `18 Uhr`, `morgen 9:00`, `24.12. 18:00` oder `2026-12-24 18:00`. |
+| `/suche` | Recherchiert im Web und antwortet mit Quellen. |
+| `/youtube` | Postet Video-Links mit Vorschaubild. |
+| `/roastme` | Ein Roast, basierend auf dem, was Claudius über dich weiß. |
+| `/quiz` | Quizfrage für alle. Der erste richtige Klick punktet und kommt auf die Bestenliste. Ein Versuch pro Person. |
+| `/umfrage` | `frage` + `optionen: a; b; c`, oder nur ein Satz, dann schlägt Claudius Optionen vor. |
+| `/wuerfel`, `/muenze`, `/zufall` | Zufall. |
+| `/zusammenfassung` | Private Zusammenfassung der letzten Stunden in diesem Channel. |
+| `/einstellungen` | Einstellungsmenü für Admins. |
+| `/stats` | Admin: Nutzung und Kosten. |
+| `/admin mute\|unmute\|ban\|unban` | Moderation für Admins. |
+
+Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer für die Pizza“*, *„such mir ein Lofi-Video“*, *„erinner mich um 18:00 an den Müll“*.
+
+## Datenschutz
+
+- **Über User ohne `/optin` wird nichts gespeichert.** Claudius antwortet ihnen trotzdem, nur mit den letzten Channel-Nachrichten im Arbeitsspeicher (RAM).
+- `/profil` zeigt alles Gespeicherte. `/vergiss` löscht alles davon: Fakten, Profil, Gesprächs-Zusammenfassungen, gespeicherte Nachrichten, den eigenen Teil der Gruppen-Notiz, Timer und Quizpunkte. Kosteneinträge behalten keine User-ID. Die täglichen Backups enthalten gelöschte Daten noch bis zu 14 Tage.
+- Admins eines Servers können das Gedächtnis von Mitgliedern dieses Servers ansehen und löschen, der Owner bei allen. `/optin` sagt das dazu. Sperren durch Server-Admins gelten auf dem Server, Sperren durch den Owner überall.
+- Fakten werden nur für den User abgerufen, zu dem sie gehören. Das Gedächtnis-Modell speichert nur Fakten über den Sprecher selbst, nie über andere.
+- Eine kurze **Gruppen-Notiz** pro Server hält Gemeinsames fest, etwa Insider-Witze. Sie wird pro beitragendem User gespeichert, `/vergiss` entfernt also dessen Teil.
+- `/zusammenfassung` schickt die letzten Channel-Nachrichten auf Anfrage an deinen KI-Anbieter. Davon wird nichts gespeichert.
+- Nachrichten gehen an den KI-Anbieter, den du einstellst. Wähl einen, dem du vertraust.
+
+**Feste Grenzen.** Sie werden immer nach der Persönlichkeit angehängt und lassen sich in Discord nicht bearbeiten: keine Beleidigungen wegen Herkunft, Religion, Geschlecht, Sexualität oder Behinderung, keine Angriffe auf Leute außerhalb des Gesprächs, kein Weitererzählen, und kein Gefrotzel, wenn jemand wirklich verletzt ist.
+
+## Persönlichkeit
+
+Der Standardtext steht in `config/persona.de.md` und `config/persona.en.md`. Admins können ihn pro Server unter **/einstellungen, Persönlichkeit** überschreiben; die festen Grenzen bleiben.
+
+## Grenzen
+
+- Vorerst nur Text. Voice kommt in Phase 2.
+- Kein Abspielen von Musik oder Videos.
+- Die YouTube-API erlaubt 100 Suchen pro Tag. Tavily ist bis 1000 Suchen pro Monat kostenlos.
+- Ein Prozess und eine SQLite-Datei. Für einen Freundeskreis bis einige Hundert User reicht das locker.
+
+## Lizenz
+
+MIT

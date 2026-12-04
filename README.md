@@ -1,0 +1,165 @@
+# Claudius
+
+A self-hosted Discord bot that remembers people. Claudius chats through any LLM you plug in, learns how each user talks (if they opt in), mirrors their tone within hard limits, and handles everyday commands: web search, YouTube links, timers, reminders, polls, quizzes and more. Everything is configured from inside Discord.
+
+🇩🇪 [Deutsche Anleitung](README.de.md)
+
+> **Status:** Phase 1 (text chat). Voice (listening and speaking in voice channels) is Phase 2.
+
+## Features
+
+| | |
+|---|---|
+| 💬 **Chat** | Answers when you @mention it, reply to it, or DM it. German and English. |
+| 🧠 **Memory per user** | After `/optin`: facts, a style profile and short summaries of past chats, recalled by meaning. |
+| 🪞 **Mirroring** | Cheeky with cheeky people, polite with polite ones. Fixed hard limits (below) always apply. |
+| 🔎 **Research** | Web search (Tavily) and YouTube search: link, title and thumbnail posted to the chat. No playback. |
+| ⏲️ **Time** | Several named timers, a stopwatch and reminders. They survive restarts. |
+| 🎲 **Fun** | `/roastme`, `/quiz` with scores, `/poll` (also from a plain sentence), dice, coin, random pick, `/summary`, question of the day. |
+| ⚙️ **Settings in Discord** | `/settings` covers models, persona, language, features, limits, permissions and voice. |
+| 🛡️ **Admin** | Mute, channel allowlist, ban users, view or delete anyone's data, `/stats`, a daily cost limit. |
+
+## Quick start
+
+### 1. Create the Discord application
+
+1. Go to <https://discord.com/developers/applications>, then **New Application**.
+2. Under **Bot**, use **Reset Token** and copy the token. It goes into `DISCORD_TOKEN`.
+3. Still under **Bot**, in **Privileged Gateway Intents**, enable:
+   - **Message Content Intent**: lets Claudius read what you write to it
+   - **Server Members Intent**: lets it check admin roles
+
+   Up to 100 servers these are a switch, with no verification needed.
+4. Under **Bot**, turn off **Public Bot**, so only you can add Claudius to servers. Memory is shared across servers, so every server Claudius joins should be one you trust.
+5. Under **OAuth2, URL Generator**, select scopes `bot` and `applications.commands`, and bot permissions *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History* and *Send Polls*. Open the URL and add the bot to your server.
+
+### 2. Configure
+
+```bash
+git clone <this repo> claudius && cd claudius
+cp .env.example .env    # then fill it in
+```
+
+At minimum: `DISCORD_TOKEN`, `OWNER_ID` (your own user id), and an AI key: `LLM_API_KEY` for Abacus RouteLLM or any OpenAI-compatible provider, or `ANTHROPIC_API_KEY`. Without a key you can still try it with `LLM_FAKE=1`. `.env.example` explains every variable.
+
+### 3. Run with Docker (recommended)
+
+```bash
+mkdir -p data backups   # create them as your user, so the container (uid 1000) can write
+docker compose up -d --build
+docker compose logs -f claudius
+```
+
+This builds the image, starts Claudius, and starts a small backup container that copies the database once a day to `BACKUP_DIR` (default `./backups`) and keeps 14 days. Data lives in `./data` and includes the SQLite database and the cached embedding model, which is downloaded once (about 120 MB).
+
+#### Building the image by hand
+
+```bash
+docker build -t claudius:latest .
+docker run -d --name claudius --env-file .env -v "$PWD/data:/data" --restart unless-stopped claudius:latest
+```
+
+The image is `node:22-bookworm-slim` with production dependencies only. It runs as the unprivileged `node` user and keeps all state in `/data`. To update: `git pull && docker compose up -d --build`.
+
+### Run without Docker
+
+Node 22 or newer:
+
+```bash
+npm ci
+npm run dev        # reads .env, restarts on change
+npm test           # offline tests, no API keys needed
+npm run smoke      # checks your .env against real Discord and your LLM
+```
+
+Set `DEV_GUILD_ID` to your test server so slash commands show up immediately. Global registration can take up to an hour.
+
+## Choosing models
+
+Claudius talks to any **OpenAI-compatible** API through `LLM_BASE_URL` and `LLM_API_KEY`:
+
+| Provider | `LLM_BASE_URL` |
+|---|---|
+| Abacus RouteLLM (default, many models with one key) | `https://routellm.abacus.ai/v1` |
+| OpenRouter | `https://openrouter.ai/api/v1` |
+| OpenAI | `https://api.openai.com/v1` |
+| Groq | `https://api.groq.com/openai/v1` |
+| Ollama (local) | `http://localhost:11434/v1` |
+
+Under **/settings, AI & models** you set three models per server. The defaults are `claude-haiku-4-5`, which Abacus and the Claude API understand; with any other provider, set your own model names there first. Use the model names your provider lists; for Abacus that is `GET /v1/models`.
+
+- **Chat model**: conversations and tools. It must support tool calling; `npm run smoke` checks this.
+- **Gate model**: a cheap yes/no model that decides when to join in. It is used in voice (Phase 2).
+- **Memory model**: a cheap model that turns conversations into facts and a style profile.
+
+Prefix a model with `anthropic:` (for example `anthropic:claude-haiku-4-5`) to use the native Claude API with `ANTHROPIC_API_KEY`. The model `fake` answers offline.
+
+**Costs.** Each call is priced with `config/prices.json` (USD per 1M tokens). Unknown models use `default`, so add your models there for accurate numbers. Each server has a daily budget (default $1). Once it is spent, Claudius pauses until midnight UTC. `/stats` shows the spending.
+
+## Commands
+
+| Command (DE) | What it does |
+|---|---|
+| `/optin` | Lets Claudius remember you. |
+| `/profile` (`/profil`) | Shows everything stored about you. Admins can look at others. |
+| `/forget` (`/vergiss`) | Deletes everything about you and stops remembering. `fact:<id>` deletes a single fact instead. Admins can do this for others. |
+| `/timer start\|list\|cancel` | Named countdown timers. |
+| `/stopwatch` (`/stoppuhr`) | Start, stop or check your stopwatch. |
+| `/remind` (`/erinnerung`) | `2h`, `18:00`, `6pm`, `tomorrow 9:00`, `24.12. 18:00` or `2026-12-24 18:00`. |
+| `/search` (`/suche`) | Researches on the web and answers with sources. |
+| `/youtube` | Posts video links with thumbnails. |
+| `/roastme` | A roast, based on what it knows about you. |
+| `/quiz` | Trivia for everyone. The first correct click scores and gets onto the scoreboard. One try each. |
+| `/poll` (`/umfrage`) | `question` + `options: a; b; c`, or only a sentence and Claudius suggests options. |
+| `/dice` (`/wuerfel`), `/coin` (`/muenze`), `/pick` (`/zufall`) | Randomness. |
+| `/summary` (`/zusammenfassung`) | Private summary of the last hours in this channel. |
+| `/settings` (`/einstellungen`) | Admin settings menu. |
+| `/stats` | Admin: usage and cost. |
+| `/admin mute\|unmute\|ban\|unban` | Admin moderation. |
+
+You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find me a lofi video"*, *"remind me at 18:00 to take out the trash"*.
+
+## Privacy
+
+- **Nothing is stored about a user who has not run `/optin`.** Claudius still answers them, using only the last few channel messages held in memory (RAM).
+- `/profile` shows everything that is stored. `/forget` deletes all of it: facts, profile, conversation summaries, stored messages, the user's part of the group note, timers and quiz points. Cost records keep no user id. The daily backups still hold deleted data for up to 14 days.
+- Admins of a server can view and delete the memory of members of that server; the owner can for everyone. `/optin` says so. Bans by a server admin apply to that server, bans by the owner everywhere.
+- Facts are only ever recalled for the user they belong to. The memory model is told to store facts about the speaker only, never about other people.
+- A short **group note** per server stores shared things such as running jokes. It is kept per contributing user, so `/forget` removes that user's part.
+- `/summary` sends the channel's recent messages to your LLM provider when someone asks for it. Nothing from it is stored.
+- Messages go to the LLM provider you configure. Choose one you trust.
+
+**Hard limits.** These are always added after the persona and cannot be edited from Discord: no slurs, no attacks on protected traits (origin, religion, gender, sexuality, disability), no insulting people outside the conversation, no passing on what someone said, and no banter when someone is genuinely hurt.
+
+## Persona
+
+Default text: `config/persona.de.md` and `config/persona.en.md`. Admins can override it per server in **/settings, Personality**; the hard limits stay.
+
+## How it works
+
+```
+src/
+  index.ts          wiring, env
+  bot.ts            Discord client, message trigger, timer notifications, daily question
+  chat.ts           conversation + tool loop, memory updates
+  memory.ts         opt-in, facts (embeddings), profile, episodes, /vergiss, re-index
+  prompt.ts         system prompt, mirroring, hard limits
+  llm/              OpenAI-compatible, Anthropic and fake providers, cost tracking, daily limit
+  embeddings.ts     local multilingual-e5-small (default) or API embeddings
+  tools/            web search, YouTube, timers/reminders/stopwatch, dice
+  commands/         slash command definitions, handlers, /settings UI
+  settings.ts       per-server settings with defaults (config/defaults.json)
+```
+
+Memory search compares meaning-vectors ("embeddings") of facts. Only the speaking user's facts are searched, which also keeps it fast. Switching between local and API embeddings (owner only, in /settings) re-indexes all facts automatically.
+
+## Limits
+
+- Text only for now. Voice comes in Phase 2.
+- No music or video playback.
+- The YouTube API allows 100 searches per day. Tavily's free tier covers 1000 searches per month.
+- One process, one SQLite file. Plenty for a group of friends up to a few hundred users.
+
+## License
+
+MIT

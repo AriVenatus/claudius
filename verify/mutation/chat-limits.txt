@@ -1,0 +1,120 @@
+$ npx vitest run test/chat.test.ts
+mutate chat-limits
+files src/chat.ts, src/llm/index.ts, src/prompt.ts, src/tools/index.ts
+planted 60 of 729 possible edits (sampled, seed 1, at most 60).
+killed    19. The check failed on a planted defect.
+survived  41. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     19 of 60 caught of the defects that ran, 31.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/chat.ts:27  word: 'user' becomes 'tool'
+  src/chat.ts:27  word: 'user' becomes 'Claudius'
+  src/chat.ts:104  number: 800 becomes 801
+  src/chat.ts:119  compare: === becomes !==
+  src/chat.ts:119  word: 'user' becomes 'chat'
+  src/chat.ts:127  condition: this.updating.has(userId) || !this.memory.isOptedIn(userId) becomes true
+  src/chat.ts:131  condition: !msgs.length becomes false
+  src/chat.ts:141  word: 'user' becomes 'tool'
+  src/chat.ts:150  word: 'profile' becomes 'assistant'
+  src/chat.ts:150  word: 'profile' becomes 'tool'
+  src/chat.ts:184  logic: && becomes ||
+  src/chat.ts:186  compare: === becomes !==
+  src/chat.ts:189  word: 'never' becomes 'Claudius'
+  src/chat.ts:189  word: 'sometimes' becomes 'tool'
+  src/chat.ts:191  word: 'string' becomes 'Claudius'
+  src/chat.ts:191  number: 0 becomes 1
+  src/chat.ts:191  number: 10 becomes 11
+  src/chat.ts:192  word: 'string' becomes 'system'
+  src/prompt.ts:4  word: 'de' becomes 'sometimes'
+  src/prompt.ts:16  word: 'de' becomes 'utf8'
+  src/prompt.ts:16  word: 'en' becomes 'never'
+  src/tools/index.ts:25  word: 'object' becomes 'youtube_search'
+  src/tools/index.ts:43  word: 'query' becomes 'features'
+  src/tools/index.ts:46  number: 1 becomes 0
+  src/tools/index.ts:55  word: 'duration' becomes 'features'
+  src/tools/index.ts:55  word: 'duration' becomes 'search'
+  src/tools/index.ts:59  word: 'timer' becomes 'search'
+  src/tools/index.ts:59  word: 'timer' becomes 'query'
+  src/tools/index.ts:90  word: 'name' becomes 'features'
+  src/tools/index.ts:100  word: 'string' becomes 'query'
+  src/tools/index.ts:100  word: 'stop' becomes 'search'
+  src/tools/index.ts:100  word: 'status' becomes 'features'
+  src/tools/index.ts:100  word: 'action' becomes 'query'
+  src/tools/index.ts:114  word: 'roll_dice' becomes 'search'
+  src/tools/index.ts:115  word: 'dice' becomes 'query'
+  src/tools/index.ts:118  word: 'string' becomes 'youtube_search'
+  src/tools/index.ts:118  word: 'pick' becomes 'web_search'
+  src/tools/index.ts:118  word: 'integer' becomes 'object'
+  src/tools/index.ts:129  word: 'pick' becomes 'features'
+  src/tools/index.ts:133  number: 6 becomes 7
+  src/tools/index.ts:133  number: 1000 becomes 1001
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  src/chat.ts:27  word: 'user' becomes 'tool'
+  survived  src/chat.ts:27  word: 'user' becomes 'Claudius'
+  killed    src/chat.ts:39  compare: > becomes >=. exit 1
+  survived  src/chat.ts:104  number: 800 becomes 801
+  survived  src/chat.ts:119  compare: === becomes !==
+  survived  src/chat.ts:119  word: 'user' becomes 'chat'
+  survived  src/chat.ts:127  condition: this.updating.has(userId) || !this.memory.isOptedIn(userId) becomes true
+  survived  src/chat.ts:131  condition: !msgs.length becomes false
+  survived  src/chat.ts:141  word: 'user' becomes 'tool'
+  survived  src/chat.ts:150  word: 'profile' becomes 'assistant'
+  survived  src/chat.ts:150  word: 'profile' becomes 'tool'
+  survived  src/chat.ts:184  logic: && becomes ||
+  survived  src/chat.ts:186  compare: === becomes !==
+  survived  src/chat.ts:189  word: 'never' becomes 'Claudius'
+  survived  src/chat.ts:189  word: 'sometimes' becomes 'tool'
+  survived  src/chat.ts:191  word: 'string' becomes 'Claudius'
+  survived  src/chat.ts:191  number: 0 becomes 1
+  survived  src/chat.ts:191  number: 10 becomes 11
+  survived  src/chat.ts:192  word: 'string' becomes 'system'
+  killed    src/llm/index.ts:55  logic: && becomes ||. exit 1
+  killed    src/llm/index.ts:66  logic: || becomes &&. exit 1
+  survived  src/prompt.ts:4  word: 'de' becomes 'sometimes'
+  killed    src/prompt.ts:5  word: 'utf8' becomes 'de'. exit 1
+  killed    src/prompt.ts:5  word: 'utf8' becomes 'en'. exit 1
+  survived  src/prompt.ts:16  word: 'de' becomes 'utf8'
+  survived  src/prompt.ts:16  word: 'en' becomes 'never'
+  killed    src/prompt.ts:32  word: 'often' becomes 'utf8'. exit 1
+  survived  src/tools/index.ts:25  word: 'object' becomes 'youtube_search'
+  killed    src/tools/index.ts:29  word: 'web_search' becomes 'object'. exit 1
+  killed    src/tools/index.ts:30  word: 'search' becomes 'features'. exit 1
+  killed    src/tools/index.ts:40  word: 'youtube_search' becomes 'features'. exit 1
+  killed    src/tools/index.ts:40  word: 'youtube_search' becomes 'object'. exit 1
+  killed    src/tools/index.ts:40  word: 'youtube_search' becomes 'web_search'. exit 1
+  survived  src/tools/index.ts:43  word: 'query' becomes 'features'
+  survived  src/tools/index.ts:46  number: 1 becomes 0
+  killed    src/tools/index.ts:53  word: 'timers' becomes 'web_search'. exit 1
+  killed    src/tools/index.ts:53  word: 'timers' becomes 'search'. exit 1
+  survived  src/tools/index.ts:55  word: 'duration' becomes 'features'
+  survived  src/tools/index.ts:55  word: 'duration' becomes 'search'
+  survived  src/tools/index.ts:59  word: 'timer' becomes 'search'
+  survived  src/tools/index.ts:59  word: 'timer' becomes 'query'
+  killed    src/tools/index.ts:87  word: 'cancel_timer' becomes 'object'. exit 1
+  killed    src/tools/index.ts:87  word: 'cancel_timer' becomes 'web_search'. exit 1
+  killed    src/tools/index.ts:88  word: 'timers' becomes 'query'. exit 1
+  survived  src/tools/index.ts:90  word: 'name' becomes 'features'
+  killed    src/tools/index.ts:98  word: 'timers' becomes 'string'. exit 1
+  survived  src/tools/index.ts:100  word: 'string' becomes 'query'
+  survived  src/tools/index.ts:100  word: 'stop' becomes 'search'
+  survived  src/tools/index.ts:100  word: 'status' becomes 'features'
+  survived  src/tools/index.ts:100  word: 'action' becomes 'query'
+  killed    src/tools/index.ts:103  condition: action === 'start' becomes false. exit 1
+  killed    src/tools/index.ts:105  word: 'stop' becomes 'search'. exit 1
+  survived  src/tools/index.ts:114  word: 'roll_dice' becomes 'search'
+  survived  src/tools/index.ts:115  word: 'dice' becomes 'query'
+  survived  src/tools/index.ts:118  word: 'string' becomes 'youtube_search'
+  survived  src/tools/index.ts:118  word: 'pick' becomes 'web_search'
+  survived  src/tools/index.ts:118  word: 'integer' becomes 'object'
+  survived  src/tools/index.ts:129  word: 'pick' becomes 'features'
+  survived  src/tools/index.ts:133  number: 6 becomes 7
+  survived  src/tools/index.ts:133  number: 1000 becomes 1001

@@ -1,0 +1,39 @@
+{
+  "language": "de",
+  "timezone": "Europe/Berlin",
+  "ai": {
+    "chatModel": "claude-haiku-4-5",
+    "gateModel": "claude-haiku-4-5",
+    "profileModel": "claude-haiku-4-5"
+  },
+  "persona": null,
+  "voice": {
+    "mode": "wake",
+    "interjectLevel": "normal",
+    "bargeIn": true
+  },
+  "features": {
+    "search": true,
+    "youtube": true,
+    "timers": true,
+    "roastme": true,
+    "quiz": true,
+    "poll": true,
+    "dice": true,
+    "summary": true,
+    "dailyQuestion": false,
+    "groupNote": true
+  },
+  "dailyQuestion": {
+    "channelId": null,
+    "time": "18:00"
+  },
+  "limits": {
+    "dailyCostUsd": 1
+  },
+  "permissions": {
+    "adminRoleId": null,
+    "allowedChannels": []
+  },
+  "mutedUntil": 0
+}

@@ -1,0 +1,122 @@
+$ node --import tsx verify/privacy.check.mjs
+mutate privacy-model
+files src/memory.ts, src/permissions.ts
+planted 60 of 151 possible edits (sampled, seed 1, at most 60).
+killed    17. The check failed on a planted defect.
+survived  43. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     17 of 60 caught of the defects that ran, 28.3%.
+
+survivors. Each is a defect the check did not notice.
+  src/memory.ts:6  word: 'never' becomes 'often'
+  src/memory.ts:6  word: 'never' becomes 'user'
+  src/memory.ts:6  word: 'never' becomes 'passage'
+  src/memory.ts:6  word: 'sometimes' becomes 'never'
+  src/memory.ts:6  word: 'sometimes' becomes 'often'
+  src/memory.ts:6  word: 'sometimes' becomes 'query'
+  src/memory.ts:6  word: 'often' becomes 'user'
+  src/memory.ts:6  word: 'often' becomes 'assistant'
+  src/memory.ts:39  number: 1 becomes 0
+  src/memory.ts:46  word: 'user' becomes 'often'
+  src/memory.ts:46  word: 'user' becomes 'passage'
+  src/memory.ts:46  word: 'assistant' becomes 'never'
+  src/memory.ts:46  word: 'assistant' becomes 'sometimes'
+  src/memory.ts:46  word: 'assistant' becomes 'often'
+  src/memory.ts:46  word: 'assistant' becomes 'passage'
+  src/memory.ts:66  word: 'passage' becomes 'never'
+  src/memory.ts:66  word: 'passage' becomes 'often'
+  src/memory.ts:66  word: 'passage' becomes 'query'
+  src/memory.ts:75  number: 8 becomes 9
+  src/memory.ts:80  condition: !rows.length becomes true
+  src/memory.ts:80  condition: !rows.length becomes false
+  src/memory.ts:81  word: 'query' becomes 'never'
+  src/memory.ts:81  word: 'query' becomes 'sometimes'
+  src/memory.ts:81  word: 'query' becomes 'often'
+  src/memory.ts:118  number: 1000 becomes 1001
+  src/memory.ts:124  compare: > becomes >=
+  src/memory.ts:146  number: 0 becomes 1
+  src/memory.ts:151  word: 'embedder' becomes 'often'
+  src/memory.ts:151  word: 'embedder' becomes 'assistant'
+  src/memory.ts:151  compare: === becomes !==
+  src/memory.ts:155  arithmetic: + becomes -
+  src/memory.ts:156  word: 'passage' becomes 'never'
+  src/memory.ts:156  word: 'passage' becomes 'often'
+  src/memory.ts:156  word: 'passage' becomes 'assistant'
+  src/memory.ts:159  word: 'embedder' becomes 'passage'
+  src/permissions.ts:22  word: 'ok' becomes 'channel'
+  src/permissions.ts:22  word: 'muted' becomes 'ok'
+  src/permissions.ts:22  word: 'channel' becomes 'ok'
+  src/permissions.ts:22  word: 'channel' becomes 'muted'
+  src/permissions.ts:23  compare: > becomes >=
+  src/permissions.ts:24  logic: && becomes ||
+  src/permissions.ts:24  word: 'channel' becomes 'ok'
+  src/permissions.ts:25  word: 'ok' becomes 'muted'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  src/memory.ts:6  word: 'never' becomes 'often'
+  survived  src/memory.ts:6  word: 'never' becomes 'user'
+  survived  src/memory.ts:6  word: 'never' becomes 'passage'
+  survived  src/memory.ts:6  word: 'sometimes' becomes 'never'
+  survived  src/memory.ts:6  word: 'sometimes' becomes 'often'
+  survived  src/memory.ts:6  word: 'sometimes' becomes 'query'
+  survived  src/memory.ts:6  word: 'often' becomes 'user'
+  survived  src/memory.ts:6  word: 'often' becomes 'assistant'
+  survived  src/memory.ts:39  number: 1 becomes 0
+  killed    src/memory.ts:43  condition: !this.isOptedIn(id) becomes true. exit 1
+  killed    src/memory.ts:43  throw: delete throw new NotOptedInError(id);. exit 1
+  survived  src/memory.ts:46  word: 'user' becomes 'often'
+  survived  src/memory.ts:46  word: 'user' becomes 'passage'
+  survived  src/memory.ts:46  word: 'assistant' becomes 'never'
+  survived  src/memory.ts:46  word: 'assistant' becomes 'sometimes'
+  survived  src/memory.ts:46  word: 'assistant' becomes 'often'
+  survived  src/memory.ts:46  word: 'assistant' becomes 'passage'
+  survived  src/memory.ts:66  word: 'passage' becomes 'never'
+  survived  src/memory.ts:66  word: 'passage' becomes 'often'
+  survived  src/memory.ts:66  word: 'passage' becomes 'query'
+  survived  src/memory.ts:75  number: 8 becomes 9
+  survived  src/memory.ts:80  condition: !rows.length becomes true
+  survived  src/memory.ts:80  condition: !rows.length becomes false
+  survived  src/memory.ts:81  word: 'query' becomes 'never'
+  survived  src/memory.ts:81  word: 'query' becomes 'sometimes'
+  survived  src/memory.ts:81  word: 'query' becomes 'often'
+  survived  src/memory.ts:118  number: 1000 becomes 1001
+  survived  src/memory.ts:124  compare: > becomes >=
+  killed    src/memory.ts:130  word: 'facts' becomes 'sometimes'. exit 1
+  killed    src/memory.ts:130  word: 'facts' becomes 'often'. exit 1
+  killed    src/memory.ts:130  word: 'episodes' becomes 'never'. exit 1
+  killed    src/memory.ts:130  word: 'episodes' becomes 'often'. exit 1
+  killed    src/memory.ts:130  word: 'episodes' becomes 'user'. exit 1
+  killed    src/memory.ts:130  word: 'episodes' becomes 'passage'. exit 1
+  killed    src/memory.ts:130  word: 'profiles' becomes 'never'. exit 1
+  killed    src/memory.ts:130  word: 'profiles' becomes 'user'. exit 1
+  killed    src/memory.ts:130  word: 'messages' becomes 'often'. exit 1
+  killed    src/memory.ts:130  word: 'messages' becomes 'assistant'. exit 1
+  survived  src/memory.ts:146  number: 0 becomes 1
+  survived  src/memory.ts:151  word: 'embedder' becomes 'often'
+  survived  src/memory.ts:151  word: 'embedder' becomes 'assistant'
+  survived  src/memory.ts:151  compare: === becomes !==
+  survived  src/memory.ts:155  arithmetic: + becomes -
+  survived  src/memory.ts:156  word: 'passage' becomes 'never'
+  survived  src/memory.ts:156  word: 'passage' becomes 'often'
+  survived  src/memory.ts:156  word: 'passage' becomes 'assistant'
+  survived  src/memory.ts:159  word: 'embedder' becomes 'passage'
+  killed    src/permissions.ts:11  condition: ownerId && m.userId === ownerId becomes true. exit 1
+  killed    src/permissions.ts:11  operand: delete && m.userId === ownerId. exit 1
+  killed    src/permissions.ts:11  logic: && becomes ||. exit 1
+  killed    src/permissions.ts:12  condition: m.manageGuild becomes true. exit 1
+  killed    src/permissions.ts:18  logic: || becomes &&. exit 1
+  survived  src/permissions.ts:22  word: 'ok' becomes 'channel'
+  survived  src/permissions.ts:22  word: 'muted' becomes 'ok'
+  survived  src/permissions.ts:22  word: 'channel' becomes 'ok'
+  survived  src/permissions.ts:22  word: 'channel' becomes 'muted'
+  survived  src/permissions.ts:23  compare: > becomes >=
+  survived  src/permissions.ts:24  logic: && becomes ||
+  survived  src/permissions.ts:24  word: 'channel' becomes 'ok'
+  survived  src/permissions.ts:25  word: 'ok' becomes 'muted'

@@ -1,0 +1,29 @@
+# made by 100x verify mutate
+# command: node --import tsx verify/privacy.check.mjs
+# defect: src/memory.ts:43 condition: !this.isOptedIn(id) becomes true
+# exit: 1
+# digest: 4afcf2e26cecc25b
+FAIL  privacy-model. a planted defect made the check fail at src/memory.ts:43: condition: !this.isOptedIn(id) becomes true (exit 1)
+Model memory privacy, users a and b, actors a, b, mod, owner. 4 states, 32 transitions, deepest path 2.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes two users, three row kinds (stored messages, episodes, profile); facts go through the async addFacts and are checked by test/privacy.test.ts instead
+  assumes one row per kind is enough: the gate does not depend on counts
+  assumes admin = owner or Manage Server here; the admin-role path is covered by test/settings.test.ts
+  assumes no concurrency; the async memory update racing /vergiss is covered by test/privacy.test.ts
+pass  inv:no-data-without-optin. 4 states checked, exhaustive
+pass  guard:optin. 8 enabled and refused cases agree with the implementation, exhaustive
+pass  post:optin. 8 transitions checked, exhaustive
+pass  pinned:optin. a, b pinned. Each was asked against up to 1 other values, a sample and not a proof
+pass  values:optin. tried ["a","b"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+FAIL  guard:write. the model allows write({"id":"a","kind":"message"}) but the implementation refused it: a (and 11 more). Steps: optin("a"), write({"id":"a","kind":"message"}).
+pass  post:write. 0 transitions checked, exhaustive
+pass  pinned:write. the step never ran, so no field was asked about
+pass  values:write. tried [{"id":"a","kind":"message"},{"id":"a","kind":"episode"},{"id":"a","kind":"profile"},{"id":"b","kind":"message"},{"id":"b","kind":"episode"},{"id":.... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:forget. 32 enabled and refused cases agree with the implementation, exhaustive
+pass  post:forget. 24 transitions checked, exhaustive
+pass  pinned:forget. a, b pinned. Each was asked against up to 1 other values, a sample and not a proof
+pass  values:forget. tried [{"actor":"a","target":"a"},{"actor":"a","target":"b"},{"actor":"b","target":"a"},{"actor":"b","target":"b"},{"actor":"mod","target":"a"},{"actor":.... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+FAIL  coverage. these steps were never possible in any reachable state: write. Check the model, or mark one optional.
+FAIL  live:stored-data-can-always-be-deleted. vacuous. No reachable state satisfies from, so nothing was checked.

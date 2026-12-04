@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { handleInteraction } from '../src/commands/handlers.js';
+import { getSettings } from '../src/settings.js';
+import { fakeInteraction } from './discord-fake.js';
+import { makeApp } from './helpers.js';
+
+const admin = { userId: 'mod', manageGuild: true };
+const footer = (r: any) => r?.embeds?.[0]?.data?.footer?.text ?? '';
+
+describe('every feature command honours its toggle', () => {
+  const cases: [string, string, Record<string, unknown>?][] = [
+    ['timer', 'timers'], ['stopwatch', 'timers'], ['remind', 'timers'], ['search', 'search'], ['youtube', 'youtube'],
+    ['roastme', 'roastme'], ['quiz', 'quiz'], ['poll', 'poll'], ['dice', 'dice'], ['coin', 'dice'], ['pick', 'dice'], ['summary', 'summary'],
+  ];
+  for (const [command, feature] of cases)
+    it(`/${command} is refused when ${feature} is off, and only then`, async () => {
+      const { app } = makeApp();
+      const off = fakeInteraction({ kind: 'select', ...admin, customId: 'set:features', values: Object.keys(getSettings(app.db, 'g1').features).filter((f) => f !== feature) });
+      await handleInteraction(off.i, app);
+      const a = fakeInteraction({ kind: 'command', userId: 'u', commandName: command, sub: 'list', options: { action: 'status', options: 'a; b', question: 'q?', when: '5m', text: 'x', query: 'x' } });
+      await handleInteraction(a.i, app);
+      expect(JSON.stringify(a.replies[0])).toMatch(/ausgeschaltet/);
+      // another feature off must not block this command
+      const { app: app2 } = makeApp();
+      const other = fakeInteraction({ kind: 'select', ...admin, customId: 'set:features', values: [feature] });
+      await handleInteraction(other.i, app2);
+      const b = fakeInteraction({ kind: 'command', userId: 'u', commandName: command, sub: 'list', options: { action: 'status', options: 'a; b', question: 'q?', when: '5m', text: 'x', query: 'x' } });
+      await handleInteraction(b.i, app2);
+      expect(JSON.stringify(b.replies[0] ?? '')).not.toMatch(/ausgeschaltet/);
+    });
+});
+
+describe('/settings modals validate input', () => {
+  const submit = async (customId: string, fields: Record<string, string>) => {
+    const { app } = makeApp();
+    const m = fakeInteraction({ kind: 'modal', ...admin, customId, fields });
+    await handleInteraction(m.i, app);
+    return { s: getSettings(app.db, 'g1'), reply: m.replies[0] };
+  };
+
+  it('daily limit: accepts 2,5 and rejects negative or text', async () => {
+    expect((await submit('set:m:limits', { usd: '2,5' })).s.limits.dailyCostUsd).toBe(2.5);
+    for (const bad of ['-1', 'viel', '5000']) {
+      const r = await submit('set:m:limits', { usd: bad });
+      expect(r.s.limits.dailyCostUsd).toBe(1);
+      expect(footer(r.reply)).toMatch(/Ungültig/);
+    }
+  });
+
+  it('time zone must be a real IANA zone', async () => {
+    expect((await submit('set:m:tz', { tz: 'America/New_York' })).s.timezone).toBe('America/New_York');
+    expect((await submit('set:m:tz', { tz: 'Mars/Olympus' })).s.timezone).toBe('Europe/Berlin');
+  });
+
+  it('daily question time is normalised and range-checked', async () => {
+    expect((await submit('set:m:dqtime', { time: '7:05' })).s.dailyQuestion.time).toBe('07:05');
+    expect((await submit('set:m:dqtime', { time: '24:00' })).s.dailyQuestion.time).toBe('18:00');
+    expect((await submit('set:m:dqtime', { time: '12:60' })).s.dailyQuestion.time).toBe('18:00');
+  });
+
+  it('model names: all three saved, or none when one is malformed', async () => {
+    const ok = await submit('set:m:models', { chat: 'anthropic:claude-sonnet-4-5', gate: 'gpt-5-nano', profile: 'fake' });
+    expect(ok.s.ai).toEqual({ chatModel: 'anthropic:claude-sonnet-4-5', gateModel: 'gpt-5-nano', profileModel: 'fake' });
+    const bad = await submit('set:m:models', { chat: 'x y', gate: 'a', profile: 'b' });
+    expect(bad.s.ai.chatModel).toBe('fake');
+    expect(bad.s.ai.gateModel).toBe('fake');
+  });
+
+  it('persona: saved, and an empty submit resets to the file default', async () => {
+    expect((await submit('set:m:persona', { persona: 'Du bist ein Pirat.' })).s.persona).toBe('Du bist ein Pirat.');
+    expect((await submit('set:m:persona', { persona: '   ' })).s.persona).toBeNull();
+  });
+
+  it('voice selects and the barge-in toggle', async () => {
+    const { app } = makeApp();
+    for (const [customId, values] of [['set:voice.mode', ['always']], ['set:voice.interjectLevel', ['high']], ['set:language', ['en']]] as const) {
+      const x = fakeInteraction({ kind: 'select', ...admin, customId, values: [...values] });
+      await handleInteraction(x.i, app);
+    }
+    const tgl = fakeInteraction({ kind: 'button', ...admin, customId: 'set:toggle:voice.bargeIn' });
+    await handleInteraction(tgl.i, app);
+    const s = getSettings(app.db, 'g1');
+    expect(s.voice).toEqual({ mode: 'always', interjectLevel: 'high', bargeIn: false });
+    expect(s.language).toBe('en');
+  });
+
+  it('the embeddings switch is owner-only', async () => {
+    const { app } = makeApp({ ownerId: 'boss' });
+    let switched = 0;
+    app.switchEmbedder = async () => ++switched;
+    const x = fakeInteraction({ kind: 'button', ...admin, customId: 'set:ai:embed' });
+    await handleInteraction(x.i, app);
+    expect(switched).toBe(0);
+    expect(footer(x.replies[0])).toMatch(/Owner/);
+  });
+});

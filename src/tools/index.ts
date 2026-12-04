@@ -1,0 +1,151 @@
+import type { ToolDef } from '../llm/types.js';
+import type { GuildSettings } from '../settings.js';
+import { formatMs, parseWhen, type Timers } from './timers.js';
+import { tavilySearch, youtubeSearch, type VideoResult } from './web.js';
+
+export interface ToolCtx {
+  userId: string;
+  guildId: string | null;
+  channelId: string;
+  settings: GuildSettings;
+  timers: Timers;
+  keys: { tavily?: string; youtube?: string };
+  /** Videos found during this turn; the bot posts them as embeds after the reply. */
+  videos: VideoResult[];
+  fetch?: typeof fetch;
+  now?: number;
+}
+
+interface Tool extends ToolDef {
+  feature: keyof GuildSettings['features'];
+  run(args: any, ctx: ToolCtx): Promise<string>;
+}
+
+const str = (description: string) => ({ type: 'string', description });
+const obj = (properties: Record<string, unknown>, required: string[]) => ({ type: 'object', properties, required });
+
+export const TOOLS: Tool[] = [
+  {
+    name: 'web_search',
+    feature: 'search',
+    description: 'Search the web for current information. Returns titles, urls and snippets.',
+    parameters: obj({ query: str('search query') }, ['query']),
+    async run({ query }, ctx) {
+      if (!ctx.keys.tavily) return 'Web search is not configured (TAVILY_API_KEY missing).';
+      const r = await tavilySearch(ctx.keys.tavily, String(query), ctx.fetch);
+      return r.length ? r.map((x) => `- ${x.title} (${x.url}): ${x.snippet}`).join('\n') : 'No results.';
+    },
+  },
+  {
+    name: 'youtube_search',
+    feature: 'youtube',
+    description: 'Find YouTube videos. The links are posted to the chat automatically; just mention that you posted them.',
+    parameters: obj({ query: str('what to search for'), count: { type: 'integer', minimum: 1, maximum: 5 } }, ['query']),
+    async run({ query, count }, ctx) {
+      if (!ctx.keys.youtube) return 'YouTube search is not configured (YOUTUBE_API_KEY missing).';
+      const r = await youtubeSearch(ctx.keys.youtube, String(query), Math.min(Math.max(Number(count) || 3, 1), 5), ctx.fetch);
+      ctx.videos.push(...r);
+      return r.length ? `Posted ${r.length} video link(s) to the chat: ${r.map((v) => v.title).join(' | ')}` : 'No videos found.';
+    },
+  },
+  {
+    name: 'set_timer',
+    feature: 'timers',
+    description: 'Start a countdown timer. The user gets pinged when it ends.',
+    parameters: obj({ duration: str('e.g. "5m", "1h30m", "90s"'), name: str('short label') }, ['duration']),
+    async run({ duration, name }, ctx) {
+      const at = parseWhen(String(duration), ctx.settings.timezone, ctx.now);
+      if (!at) return `Could not parse duration "${duration}".`;
+      const t = ctx.timers.create('timer', ctx.userId, ctx.guildId, ctx.channelId, String(name || 'Timer'), at, ctx.now);
+      return `Timer "${t.name}" set, ends in ${formatMs(at - (ctx.now ?? Date.now()))}.`;
+    },
+  },
+  {
+    name: 'set_reminder',
+    feature: 'timers',
+    description: 'Remind the user of something later. "when" is a duration ("2h") or local time "HH:MM" or "YYYY-MM-DD HH:MM".',
+    parameters: obj({ when: str('when to remind'), text: str('what to remind about') }, ['when', 'text']),
+    async run({ when, text }, ctx) {
+      const at = parseWhen(String(when), ctx.settings.timezone, ctx.now);
+      if (!at) return `Could not parse time "${when}".`;
+      ctx.timers.create('reminder', ctx.userId, ctx.guildId, ctx.channelId, String(text), at, ctx.now);
+      return `Reminder set for ${new Date(at).toLocaleString('sv-SE', { timeZone: ctx.settings.timezone })}.`;
+    },
+  },
+  {
+    name: 'list_timers',
+    feature: 'timers',
+    description: "List the user's running timers and reminders.",
+    parameters: obj({}, []),
+    async run(_, ctx) {
+      const now = ctx.now ?? Date.now();
+      const l = ctx.timers.list(ctx.userId).filter((t) => t.kind !== 'stopwatch');
+      return l.length ? l.map((t) => `#${t.id} ${t.kind} "${t.name}" in ${formatMs(t.fires_at! - now)}`).join('\n') : 'No timers running.';
+    },
+  },
+  {
+    name: 'cancel_timer',
+    feature: 'timers',
+    description: 'Cancel a timer or reminder by its name or #id.',
+    parameters: obj({ name: str('timer name or id') }, ['name']),
+    async run({ name }, ctx) {
+      const n = ctx.timers.cancel(ctx.userId, String(name).replace(/^#/, ''));
+      return n ? `Cancelled ${n}.` : 'No such timer.';
+    },
+  },
+  {
+    name: 'stopwatch',
+    feature: 'timers',
+    description: 'Start, stop or check the user\'s stopwatch.',
+    parameters: obj({ action: { type: 'string', enum: ['start', 'stop', 'status'] } }, ['action']),
+    async run({ action }, ctx) {
+      const now = ctx.now ?? Date.now();
+      if (action === 'start')
+        return ctx.timers.stopwatchStart(ctx.userId, ctx.guildId, ctx.channelId, now) === 'started' ? 'Stopwatch started.' : 'Stopwatch is already running.';
+      if (action === 'stop') {
+        const ms = ctx.timers.stopwatchStop(ctx.userId, now);
+        return ms === null ? 'No stopwatch running.' : `Stopped at ${formatMs(ms)}.`;
+      }
+      const sw = ctx.timers.stopwatch(ctx.userId);
+      return sw ? `Running: ${formatMs(now - sw.started_at)}.` : 'No stopwatch running.';
+    },
+  },
+  {
+    name: 'roll_dice',
+    feature: 'dice',
+    description: 'Roll dice, flip a coin, or pick randomly from options.',
+    parameters: obj(
+      { kind: { type: 'string', enum: ['dice', 'coin', 'pick'] }, sides: { type: 'integer' }, count: { type: 'integer' }, options: { type: 'array', items: { type: 'string' } } },
+      ['kind'],
+    ),
+    async run(a) {
+      return randomTool(a);
+    },
+  },
+];
+
+export function randomTool(a: { kind: string; sides?: number; count?: number; options?: string[] }, rnd = Math.random, sumWord = 'sum'): string {
+  if (a.kind === 'coin') return rnd() < 0.5 ? 'heads/Kopf' : 'tails/Zahl';
+  if (a.kind === 'pick') {
+    const o = (a.options ?? []).filter(Boolean);
+    return o.length ? o[Math.floor(rnd() * o.length)] : 'No options given.';
+  }
+  const sides = Math.min(Math.max(Math.floor(a.sides ?? 6), 2), 1000);
+  const count = Math.min(Math.max(Math.floor(a.count ?? 1), 1), 20);
+  const rolls = Array.from({ length: count }, () => 1 + Math.floor(rnd() * sides));
+  return `${rolls.join(', ')}${count > 1 ? ` (${sumWord} ${rolls.reduce((x, y) => x + y, 0)})` : ''}`;
+}
+
+export function enabledTools(s: GuildSettings): Tool[] {
+  return TOOLS.filter((t) => s.features[t.feature]);
+}
+
+export async function runTool(name: string, args: Record<string, unknown>, ctx: ToolCtx): Promise<string> {
+  const tool = enabledTools(ctx.settings).find((t) => t.name === name);
+  if (!tool) return `Tool ${name} is not available.`;
+  try {
+    return await tool.run(args, ctx);
+  } catch (e) {
+    return `Tool error: ${(e as Error).message}`;
+  }
+}

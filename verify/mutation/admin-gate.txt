@@ -1,0 +1,117 @@
+$ npx vitest run test/interactions.test.ts test/settings.test.ts test/settings-ui.test.ts
+mutate admin-gate
+files src/commands/handlers.ts, src/commands/settingsUi.ts, src/permissions.ts, src/settings.ts
+planted 60 of 1514 possible edits (sampled, seed 1, at most 60).
+killed    22. The check failed on a planted defect.
+survived  38. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     22 of 60 caught of the defects that ran, 36.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/commands/handlers.ts:46  operand: delete && isSettingsComponent(i.customId)
+  src/commands/handlers.ts:50  condition: i.isButton() && i.customId.startsWith('quiz:') becomes true
+  src/commands/handlers.ts:50  operand: delete && i.customId.startsWith('quiz:')
+  src/commands/handlers.ts:126  word: 'started' becomes 'quiz'
+  src/commands/handlers.ts:137  word: 'when' becomes 'youtube'
+  src/commands/handlers.ts:137  word: 'when' becomes 'roastme'
+  src/commands/handlers.ts:137  boolean: true becomes false
+  src/commands/handlers.ts:172  word: 'question' becomes 'youtube'
+  src/commands/handlers.ts:174  word: 'hours' becomes 'timers'
+  src/commands/handlers.ts:174  number: 24 becomes 25
+  src/commands/handlers.ts:230  word: 'user' becomes 'search'
+  src/commands/handlers.ts:231  word: 'ban' becomes 'timers'
+  src/commands/handlers.ts:251  condition: i.guildId becomes false
+  src/commands/settingsUi.ts:21  word: 'voice' becomes 'persona'
+  src/commands/settingsUi.ts:21  word: 'persona' becomes 'permissions'
+  src/commands/settingsUi.ts:23  word: 'dailyQuestion' becomes 'persona'
+  src/commands/settingsUi.ts:80  word: 'wake' becomes 'persona'
+  src/commands/settingsUi.ts:84  word: 'low' becomes 'features'
+  src/commands/settingsUi.ts:89  word: 'persona' becomes 'limits'
+  src/commands/settingsUi.ts:100  word: 'en' becomes 'persona'
+  src/commands/settingsUi.ts:100  word: 'en' becomes 'limits'
+  src/commands/settingsUi.ts:151  number: 0 becomes 1
+  src/commands/settingsUi.ts:155  word: 'ai' becomes 'persona'
+  src/commands/settingsUi.ts:156  word: 'language' becomes 'permissions'
+  src/commands/settingsUi.ts:157  word: 'features' becomes 'language'
+  src/commands/settingsUi.ts:158  word: 'permissions' becomes 'persona'
+  src/commands/settingsUi.ts:158  word: 'permissions' becomes 'limits'
+  src/commands/settingsUi.ts:174  word: 'chat' becomes 'persona'
+  src/commands/settingsUi.ts:175  word: 'gate' becomes 'voice'
+  src/commands/settingsUi.ts:205  word: 'local' becomes 'language'
+  src/commands/settingsUi.ts:205  word: 'local' becomes 'features'
+  src/commands/settingsUi.ts:224  word: 'en' becomes 'ai'
+  src/commands/settingsUi.ts:224  word: 'en' becomes 'limits'
+  src/commands/settingsUi.ts:237  compare: < becomes <=
+  src/settings.ts:7  word: 'quiz' becomes 'roastme'
+  src/settings.ts:7  word: 'poll' becomes 'quiz'
+  src/settings.ts:7  word: 'dailyQuestion' becomes 'quiz'
+  src/settings.ts:10  word: 'en' becomes 'timers'
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/commands/handlers.ts:35  word: 'roastme' becomes 'timers'. exit 1
+  killed    src/commands/handlers.ts:35  word: 'roastme' becomes 'poll'. exit 1
+  survived  src/commands/handlers.ts:46  operand: delete && isSettingsComponent(i.customId)
+  survived  src/commands/handlers.ts:50  condition: i.isButton() && i.customId.startsWith('quiz:') becomes true
+  survived  src/commands/handlers.ts:50  operand: delete && i.customId.startsWith('quiz:')
+  killed    src/commands/handlers.ts:72  logic: && becomes ||. exit 1
+  killed    src/commands/handlers.ts:76  compare: !== becomes ===. exit 1
+  killed    src/commands/handlers.ts:76  word: 'ok' becomes 'poll'. exit 1
+  killed    src/commands/handlers.ts:84  word: 'user' becomes 'timers'. exit 1
+  killed    src/commands/handlers.ts:89  word: 'forget' becomes 'search'. exit 1
+  killed    src/commands/handlers.ts:89  word: 'forget' becomes 'poll'. exit 1
+  survived  src/commands/handlers.ts:126  word: 'started' becomes 'quiz'
+  survived  src/commands/handlers.ts:137  word: 'when' becomes 'youtube'
+  survived  src/commands/handlers.ts:137  word: 'when' becomes 'roastme'
+  survived  src/commands/handlers.ts:137  boolean: true becomes false
+  survived  src/commands/handlers.ts:172  word: 'question' becomes 'youtube'
+  survived  src/commands/handlers.ts:174  word: 'hours' becomes 'timers'
+  survived  src/commands/handlers.ts:174  number: 24 becomes 25
+  killed    src/commands/handlers.ts:221  word: 'mute' becomes 'youtube'. exit 1
+  killed    src/commands/handlers.ts:222  word: 'minutes' becomes 'poll'. exit 1
+  killed    src/commands/handlers.ts:223  word: 'mutedUntil' becomes 'search'. exit 1
+  survived  src/commands/handlers.ts:230  word: 'user' becomes 'search'
+  survived  src/commands/handlers.ts:231  word: 'ban' becomes 'timers'
+  survived  src/commands/handlers.ts:251  condition: i.guildId becomes false
+  survived  src/commands/settingsUi.ts:21  word: 'voice' becomes 'persona'
+  survived  src/commands/settingsUi.ts:21  word: 'persona' becomes 'permissions'
+  killed    src/commands/settingsUi.ts:23  word: 'quiz' becomes 'voice'. exit 1
+  survived  src/commands/settingsUi.ts:23  word: 'dailyQuestion' becomes 'persona'
+  survived  src/commands/settingsUi.ts:80  word: 'wake' becomes 'persona'
+  survived  src/commands/settingsUi.ts:84  word: 'low' becomes 'features'
+  survived  src/commands/settingsUi.ts:89  word: 'persona' becomes 'limits'
+  survived  src/commands/settingsUi.ts:100  word: 'en' becomes 'persona'
+  survived  src/commands/settingsUi.ts:100  word: 'en' becomes 'limits'
+  survived  src/commands/settingsUi.ts:151  number: 0 becomes 1
+  survived  src/commands/settingsUi.ts:155  word: 'ai' becomes 'persona'
+  survived  src/commands/settingsUi.ts:156  word: 'language' becomes 'permissions'
+  survived  src/commands/settingsUi.ts:157  word: 'features' becomes 'language'
+  survived  src/commands/settingsUi.ts:158  word: 'permissions' becomes 'persona'
+  survived  src/commands/settingsUi.ts:158  word: 'permissions' becomes 'limits'
+  survived  src/commands/settingsUi.ts:174  word: 'chat' becomes 'persona'
+  survived  src/commands/settingsUi.ts:175  word: 'gate' becomes 'voice'
+  killed    src/commands/settingsUi.ts:182  condition: id === 'set:limits' becomes true. exit 1
+  killed    src/commands/settingsUi.ts:191  operand: delete id === 'set:voice.mode' ||. exit 1
+  survived  src/commands/settingsUi.ts:205  word: 'local' becomes 'language'
+  survived  src/commands/settingsUi.ts:205  word: 'local' becomes 'features'
+  killed    src/commands/settingsUi.ts:214  word: 'chat' becomes 'language'. exit 1
+  killed    src/commands/settingsUi.ts:214  word: 'gate' becomes 'persona'. exit 1
+  killed    src/commands/settingsUi.ts:221  word: 'persona' becomes 'ai'. exit 1
+  survived  src/commands/settingsUi.ts:224  word: 'en' becomes 'ai'
+  survived  src/commands/settingsUi.ts:224  word: 'en' becomes 'limits'
+  survived  src/commands/settingsUi.ts:237  compare: < becomes <=
+  killed    src/permissions.ts:24  condition: s.permissions.allowedChannels.length && !s.permissions.allowedChannels.includes(channelId) becomes true. exit 1
+  survived  src/settings.ts:7  word: 'quiz' becomes 'roastme'
+  survived  src/settings.ts:7  word: 'poll' becomes 'quiz'
+  survived  src/settings.ts:7  word: 'dailyQuestion' becomes 'quiz'
+  survived  src/settings.ts:10  word: 'en' becomes 'timers'
+  killed    src/settings.ts:47  compare: !== becomes ===. exit 1
+  killed    src/settings.ts:53  word: 'array' becomes 'quiz'. exit 1
+  killed    src/settings.ts:56  compare: === becomes !==. exit 1
+  killed    src/settings.ts:56  word: 'string' becomes 'youtube'. exit 1
