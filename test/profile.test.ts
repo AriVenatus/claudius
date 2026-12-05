@@ -26,4 +26,7 @@ test('bot profile: sends only changed fields, retries failed ones', async () => 
   failBanner = false;
   expect(await syncProfile(db, user, dir)).toEqual(['banner']);
   expect(calls).toEqual([['username'], ['avatar'], ['avatar'], ['banner']]);
+  writeFileSync(dir + 'banner.en.png', 'en');
+  expect(await syncProfile(db, user, dir, 'de')).toEqual([]); // no banner.de.*: keeps banner.gif
+  expect(await syncProfile(db, user, dir, 'en')).toEqual(['banner']); // language version wins
 });

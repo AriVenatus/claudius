@@ -33,7 +33,7 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 4. Unter **Bot** den Schalter **Public Bot** ausschalten, damit nur du Claudius auf Server holen kannst. Das Gedächtnis gilt serverübergreifend, also hol ihn nur auf Server, denen du vertraust.
 5. Unter **OAuth2, URL Generator** die Scopes `bot` und `applications.commands` wählen, dazu die Bot-Rechte *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History* und *Send Polls*. Die URL öffnen und den Bot auf deinen Server holen.
 
-Name, Profilbild und Banner kommen aus `config/profile/`: `name.txt`, `avatar.png` und `banner.png` (auch `.jpg`, `.gif` oder `.webp`). Claudius überträgt sie beim Start auf den Bot-Account, nur wenn sich eine Datei geändert hat; fehlt eine Datei, bleibt der Wert unverändert. Discord erlaubt etwa zwei Namensänderungen pro Stunde; eine fehlgeschlagene Änderung wird beim nächsten Start wiederholt. Profilbild und Banner gelten global, auf jedem Server gleich.
+Name, Profilbild und Banner kommen aus `config/profile/`: `name.txt`, `avatar.png` und `banner.png` (auch `.jpg`, `.gif` oder `.webp`). `banner.de.png` / `banner.en.png` haben Vorrang und richten sich nach `language` in `config/defaults.json`, weil der Bot-Account nur einen Banner für alle Server hat. Claudius überträgt sie beim Start auf den Bot-Account, nur wenn sich eine Datei geändert hat; fehlt eine Datei, bleibt der Wert unverändert. Discord erlaubt etwa zwei Namensänderungen pro Stunde; eine fehlgeschlagene Änderung wird beim nächsten Start wiederholt. Profilbild und Banner gelten global, auf jedem Server gleich.
 
 ### 2. Konfigurieren
 
