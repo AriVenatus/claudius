@@ -6,6 +6,7 @@ import { dailyQuestion, dueDailyQuestions } from './fun.js';
 import { t } from './i18n.js';
 import { ConfigError, CostLimitError } from './llm/index.js';
 import { chatAllowed } from './permissions.js';
+import { syncProfile } from './profile.js';
 import { getSettings } from './settings.js';
 import type { TimerRow } from './tools/timers.js';
 
@@ -95,6 +96,8 @@ export async function startBot(app: App, token: string, opts: { devGuildId?: str
   const client = createClient();
   client.once(Events.ClientReady, async (c) => {
     console.log(`Claudius online as ${c.user.tag} in ${c.guilds.cache.size} server(s)`);
+    const changed = await syncProfile(app.db, c.user);
+    if (changed.length) console.log(`bot profile updated: ${changed.join(', ')}`);
     try {
       await registerCommands(token, c.user.id, opts.devGuildId);
     } catch (e) {

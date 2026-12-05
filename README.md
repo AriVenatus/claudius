@@ -33,6 +33,8 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 4. Under **Bot**, turn off **Public Bot**, so only you can add Claudius to servers. Memory is shared across servers, so every server Claudius joins should be one you trust.
 5. Under **OAuth2, URL Generator**, select scopes `bot` and `applications.commands`, and bot permissions *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History* and *Send Polls*. Open the URL and add the bot to your server.
 
+Name, avatar and banner come from `config/profile/`: `name.txt`, `avatar.png` and `banner.png` (also `.jpg`, `.gif` or `.webp`). Claudius applies them to the bot account on start, only when a file changed; a missing file leaves that field as it is. Discord allows about two name changes per hour; a failed change is retried on the next start. The avatar and banner are global, the same on every server.
+
 ### 2. Configure
 
 ```bash
