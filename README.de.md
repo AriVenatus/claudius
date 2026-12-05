@@ -1,8 +1,10 @@
+![Claudius, Kaiser des Chats](config/profile/banner.de.png)
+
 # Claudius
 
 Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über ein beliebiges KI-Modell, lernt, wie jeder User schreibt (nach Opt-in), spiegelt den Ton innerhalb fester Grenzen und erledigt Alltagskram: Websuche, YouTube-Links, Timer, Erinnerungen, Umfragen, Quiz und mehr. Eingestellt wird alles direkt in Discord.
 
-🇬🇧 [English README](README.md)
+[English README](README.md)
 
 > **Stand:** Phase 1, Text-Chat. Voice (zuhören und sprechen im Voice-Channel) kommt in Phase 2.
 
@@ -10,14 +12,14 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 
 | | |
 |---|---|
-| 💬 **Chat** | Antwortet auf @Erwähnung, auf Antworten auf seine Nachrichten und per DM. Deutsch und Englisch. |
-| 🧠 **Gedächtnis pro User** | Nach `/optin`: Fakten, Stil-Profil und kurze Zusammenfassungen früherer Gespräche. Abgerufen wird nach Bedeutung. |
-| 🪞 **Spiegeln** | Frech zu Frechen, höflich zu Höflichen. Feste Grenzen (siehe unten) gelten immer. |
-| 🔎 **Recherche** | Websuche (Tavily) und YouTube-Suche: Link, Titel und Vorschaubild kommen in den Chat. Kein Abspielen. |
-| ⏲️ **Zeit** | Mehrere benannte Timer, Stoppuhr, Erinnerungen. Überleben einen Neustart. |
-| 🎲 **Spaß** | `/roastme`, `/quiz` mit Punktestand, `/umfrage` (auch aus einem Satz), Würfel, Münze, Zufallsauswahl, `/zusammenfassung`, Tagesfrage. |
-| ⚙️ **Einstellungen in Discord** | `/einstellungen` für Modelle, Persönlichkeit, Sprache, Funktionen, Limits, Rechte und Voice. |
-| 🛡️ **Admin** | Stummschalten, erlaubte Channels, User sperren, Daten anderer ansehen oder löschen, `/stats`, Tageslimit für Kosten. |
+| **Chat** | Antwortet auf @Erwähnung, auf Antworten auf seine Nachrichten und per DM. Deutsch und Englisch. |
+| **Gedächtnis pro User** | Nach `/optin`: Fakten, Stil-Profil und kurze Zusammenfassungen früherer Gespräche. Abgerufen wird nach Bedeutung. |
+| **Spiegeln** | Frech zu Frechen, höflich zu Höflichen. Feste Grenzen (siehe unten) gelten immer. |
+| **Recherche** | Websuche (Tavily) und YouTube-Suche: Link, Titel und Vorschaubild kommen in den Chat. Kein Abspielen. |
+| **Zeit** | Mehrere benannte Timer, Stoppuhr, Erinnerungen. Überleben einen Neustart. |
+| **Spaß** | `/roastme`, `/quiz` mit Punktestand, `/umfrage` (auch aus einem Satz), Würfel, Münze, Zufallsauswahl, `/zusammenfassung`, Tagesfrage. |
+| **Einstellungen in Discord** | `/einstellungen` für Modelle, Persönlichkeit, Sprache, Funktionen, Limits, Rechte und Voice. |
+| **Admin** | Stummschalten, erlaubte Channels, User sperren, Daten anderer ansehen oder löschen, `/stats`, Tageslimit für Kosten. |
 
 ## Schnellstart
 

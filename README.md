@@ -1,8 +1,10 @@
+![Claudius, emperor of the chat](config/profile/banner.en.png)
+
 # Claudius
 
 A self-hosted Discord bot that remembers people. Claudius chats through any LLM you plug in, learns how each user talks (if they opt in), mirrors their tone within hard limits, and handles everyday commands: web search, YouTube links, timers, reminders, polls, quizzes and more. Everything is configured from inside Discord.
 
-🇩🇪 [Deutsche Anleitung](README.de.md)
+[Deutsche Anleitung](README.de.md)
 
 > **Status:** Phase 1 (text chat). Voice (listening and speaking in voice channels) is Phase 2.
 
@@ -10,14 +12,14 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 
 | | |
 |---|---|
-| 💬 **Chat** | Answers when you @mention it, reply to it, or DM it. German and English. |
-| 🧠 **Memory per user** | After `/optin`: facts, a style profile and short summaries of past chats, recalled by meaning. |
-| 🪞 **Mirroring** | Cheeky with cheeky people, polite with polite ones. Fixed hard limits (below) always apply. |
-| 🔎 **Research** | Web search (Tavily) and YouTube search: link, title and thumbnail posted to the chat. No playback. |
-| ⏲️ **Time** | Several named timers, a stopwatch and reminders. They survive restarts. |
-| 🎲 **Fun** | `/roastme`, `/quiz` with scores, `/poll` (also from a plain sentence), dice, coin, random pick, `/summary`, question of the day. |
-| ⚙️ **Settings in Discord** | `/settings` covers models, persona, language, features, limits, permissions and voice. |
-| 🛡️ **Admin** | Mute, channel allowlist, ban users, view or delete anyone's data, `/stats`, a daily cost limit. |
+| **Chat** | Answers when you @mention it, reply to it, or DM it. German and English. |
+| **Memory per user** | After `/optin`: facts, a style profile and short summaries of past chats, recalled by meaning. |
+| **Mirroring** | Cheeky with cheeky people, polite with polite ones. Fixed hard limits (below) always apply. |
+| **Research** | Web search (Tavily) and YouTube search: link, title and thumbnail posted to the chat. No playback. |
+| **Time** | Several named timers, a stopwatch and reminders. They survive restarts. |
+| **Fun** | `/roastme`, `/quiz` with scores, `/poll` (also from a plain sentence), dice, coin, random pick, `/summary`, question of the day. |
+| **Settings in Discord** | `/settings` covers models, persona, language, features, limits, permissions and voice. |
+| **Admin** | Mute, channel allowlist, ban users, view or delete anyone's data, `/stats`, a daily cost limit. |
 
 ## Quick start
 
