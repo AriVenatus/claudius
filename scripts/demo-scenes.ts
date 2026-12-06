@@ -31,7 +31,7 @@ export function makeDemoApp(): App & { fake: FakeLLM } {
   const chat = new Chat(db, llm, memory, timers, {});
   return {
     db, llm, memory, timers, fake, keys: {}, ownerId: 'owner', chat,
-    voice: new VoiceManager({ db, llm, chat }, null),
+    voice: new VoiceManager({ db, llm, chat, memory }, null),
     apiEmbeddingsAvailable: false, embedderChoice: () => 'local', switchEmbedder: async () => 0,
   };
 }
@@ -101,7 +101,7 @@ export async function demoScenes(app: App & { fake: FakeLLM }): Promise<Scene[]>
   // Voice: real manager, session and texts; speech-to-text and text-to-speech are stand-ins, nothing is played.
   const heard: string[] = [];
   const said: string[] = [];
-  const voice = new VoiceManager({ db: app.db, llm: app.llm, chat: app.chat }, {
+  const voice = new VoiceManager({ db: app.db, llm: app.llm, chat: app.chat, memory: app.memory }, {
     stt: { model: 'demo', transcribe: async () => ({ text: heard.shift() ?? '', language: 'de' as const }) },
     tts: { model: 'demo', speak: async (text: string) => (said.push(text), Buffer.alloc(0)) },
   });
