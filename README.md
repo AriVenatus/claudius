@@ -34,7 +34,20 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 
    Up to 100 servers these are a switch, with no verification needed.
 4. Under **Bot**, turn off **Public Bot**, so only you can add Claudius to servers. Memory is shared across servers, so every server Claudius joins should be one you trust.
-5. Under **OAuth2, URL Generator**, select scopes `bot` and `applications.commands`, and bot permissions *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History*, *Send Polls*, and for voice *Connect* and *Speak*. Open the URL and add the bot to your server.
+5. Under **OAuth2, URL Generator**, select the scopes `bot` and `applications.commands` and the bot permissions below. Open the URL and add the bot to your server.
+
+   | Permission (Developer Portal) | Needed for |
+   |---|---|
+   | View Channels | seeing the channels he is used in |
+   | Send Messages | every reply, timer and reminder ping |
+   | Send Messages in Threads | replies inside threads |
+   | Embed Links | /help, /profile, /settings, YouTube previews |
+   | Read Message History | replying to messages, /summary |
+   | Send Polls | /poll |
+   | Connect | joining voice channels |
+   | Speak | talking in voice channels |
+
+   Missing one later? Add it to the **Claudius** role under *Server Settings, Roles*, or open a new invite URL with the extra permission for the same server; the bot stays on the server. A voice channel with its own permission overrides needs Connect and Speak allowed for that role too.
 
 Name, avatar and banner come from `config/profile/`: `name.txt`, `avatar.png` and `banner.png` (also `.jpg`, `.gif` or `.webp`). `banner.de.png` / `banner.en.png` take precedence and follow `language` in `config/defaults.json`, since the bot account has one banner for all servers. Claudius applies them to the bot account on start, only when a file changed; a missing file leaves that field as it is. Discord allows about two name changes per hour; a failed change is retried on the next start. The avatar and banner are global, the same on every server.
 

@@ -34,7 +34,20 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 
    Bis 100 Server ist das nur ein Schalter, ohne Verifizierung.
 4. Unter **Bot** den Schalter **Public Bot** ausschalten, damit nur du Claudius auf Server holen kannst. Das Gedächtnis gilt serverübergreifend, also hol ihn nur auf Server, denen du vertraust.
-5. Unter **OAuth2, URL Generator** die Scopes `bot` und `applications.commands` wählen, dazu die Bot-Rechte *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History*, *Send Polls* und für Voice *Connect* und *Speak*. Die URL öffnen und den Bot auf deinen Server holen.
+5. Unter **OAuth2, URL Generator** die Scopes `bot` und `applications.commands` und die Bot-Rechte unten wählen. Die URL öffnen und den Bot auf deinen Server holen.
+
+   | Recht im Developer Portal | Name in Discord | Wofür |
+   |---|---|---|
+   | View Channels | Kanäle ansehen | die Kanäle sehen, in denen er genutzt wird |
+   | Send Messages | Nachrichten senden | jede Antwort, Timer- und Erinnerungs-Pings |
+   | Send Messages in Threads | Nachrichten in Threads senden | Antworten in Threads |
+   | Embed Links | Links einbetten | /hilfe, /profil, /einstellungen, YouTube-Vorschau |
+   | Read Message History | Nachrichtenverlauf lesen | Antworten auf Nachrichten, /zusammenfassung |
+   | Send Polls | Umfragen erstellen | /umfrage |
+   | Connect | Verbinden | Sprachkanälen beitreten |
+   | Speak | Sprechen | im Sprachkanal reden |
+
+   Später etwas vergessen? In den *Servereinstellungen → Rollen* bei der Rolle **Claudius** einschalten, oder eine neue Einladungs-URL mit dem zusätzlichen Recht für denselben Server öffnen; der Bot bleibt dabei auf dem Server. Hat ein Sprachkanal eigene Berechtigungen, müssen dort Verbinden und Sprechen für diese Rolle ebenfalls erlaubt sein.
 
 Name, Profilbild und Banner kommen aus `config/profile/`: `name.txt`, `avatar.png` und `banner.png` (auch `.jpg`, `.gif` oder `.webp`). `banner.de.png` / `banner.en.png` haben Vorrang und richten sich nach `language` in `config/defaults.json`, weil der Bot-Account nur einen Banner für alle Server hat. Claudius überträgt sie beim Start auf den Bot-Account, nur wenn sich eine Datei geändert hat; fehlt eine Datei, bleibt der Wert unverändert. Discord erlaubt etwa zwei Namensänderungen pro Stunde; eine fehlgeschlagene Änderung wird beim nächsten Start wiederholt. Profilbild und Banner gelten global, auf jedem Server gleich.
 
