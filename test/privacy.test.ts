@@ -331,3 +331,16 @@ describe('round-3 review fixes', () => {
     expect(sys).toContain(`(${today}) talked about the match`);
   });
 });
+
+describe('round-4 review fixes', () => {
+  it('F3: cost rows keep no user id for someone who never ran /optin', async () => {
+    const { app, db } = makeApp();
+    await app.chat.handle(msg('nobody', 'hi', 'g1'));
+    app.memory.optIn('yes');
+    await app.chat.handle(msg('yes', 'hi', 'g1'));
+    const ids = (db.prepare('SELECT user_id FROM usage ORDER BY id').all() as { user_id: string | null }[]).map((r) => r.user_id);
+    expect(ids.length).toBeGreaterThanOrEqual(2);
+    expect(ids).not.toContain('nobody');
+    expect(ids).toContain('yes');
+  });
+});

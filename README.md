@@ -12,7 +12,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 
 | | |
 |---|---|
-| **Chat** | Answers when you @mention it, reply to it, or DM it. German and English. |
+| **Chat** | Answers when you @mention it, reply to it, or DM it (the owner can switch DMs off). German and English. |
 | **Memory per user** | After `/optin`: facts, a style profile and short summaries of past chats, recalled by meaning. |
 | **Mirroring** | Cheeky with cheeky people, polite with polite ones. Fixed hard limits (below) always apply. |
 | **Research** | Web search (Tavily) and YouTube search: link, title and thumbnail posted to the chat. No playback. |
@@ -98,7 +98,7 @@ Under **/settings, AI & models** you set three models per server. The defaults a
 
 Prefix a model with `anthropic:` (for example `anthropic:claude-haiku-4-5`) to use the native Claude API with `ANTHROPIC_API_KEY`. The model `fake` answers offline.
 
-**Costs.** Each call is priced with `config/prices.json` (USD per 1M tokens). Unknown models use `default`, so add your models there for accurate numbers. Each server has a daily budget (default $1). Once it is spent, Claudius pauses until midnight UTC. `/stats` shows the spending.
+**Costs.** Each call is priced with `config/prices.json` (USD per 1M tokens). Unknown models use `default`, so add your models there for accurate numbers. Each server has a daily budget (default $1). Once it is spent, Claudius pauses until midnight in the server's time zone (`/settings`, Language). The Limits page shows the cost of today and in total. `/stats` shows the spending.
 
 ## Commands
 
@@ -131,6 +131,7 @@ You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find
 - Facts are only ever recalled for the user they belong to. The memory model is told to store facts about the speaker only, never about other people.
 - A short **group note** per server stores shared things such as running jokes. It is kept per contributing user, so `/forget` removes that user's part.
 - `/summary` sends the channel's recent messages to your LLM provider when someone asks for it. Nothing from it is stored.
+- The owner can switch direct messages off for the whole bot in `/settings`, Permissions. Claudius then ignores DMs; `/optin`, `/profile`, `/forget` and `/help` keep working there.
 - Messages go to the LLM provider you configure. Choose one you trust.
 
 **Hard limits.** These are always added after the persona and cannot be edited from Discord: no slurs, no attacks on protected traits (origin, religion, gender, sexuality, disability), no insulting people outside the conversation, no passing on what someone said, and no banter when someone is genuinely hurt.

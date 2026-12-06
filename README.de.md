@@ -12,7 +12,7 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 
 | | |
 |---|---|
-| **Chat** | Antwortet auf @Erwähnung, auf Antworten auf seine Nachrichten und per DM. Deutsch und Englisch. |
+| **Chat** | Antwortet auf @Erwähnung, auf Antworten auf seine Nachrichten und per DM (DMs kann der Owner ausschalten). Deutsch und Englisch. |
 | **Gedächtnis pro User** | Nach `/optin`: Fakten, Stil-Profil und kurze Zusammenfassungen früherer Gespräche. Abgerufen wird nach Bedeutung. |
 | **Spiegeln** | Frech zu Frechen, höflich zu Höflichen. Feste Grenzen (siehe unten) gelten immer. |
 | **Recherche** | Websuche (Tavily) und YouTube-Suche: Link, Titel und Vorschaubild kommen in den Chat. Kein Abspielen. |
@@ -98,7 +98,7 @@ Unter **/einstellungen, KI & Modelle** stellst du pro Server drei Modelle ein. S
 
 Mit dem Präfix `anthropic:` (z. B. `anthropic:claude-haiku-4-5`) läuft das Modell über die native Claude-API mit `ANTHROPIC_API_KEY`. Das Modell `fake` antwortet offline.
 
-**Kosten.** Jeder Aufruf wird über `config/prices.json` bepreist (USD pro 1 Mio. Tokens). Unbekannte Modelle nutzen `default`, trag deine Modelle dort also für genaue Zahlen ein. Pro Server gibt es ein Tagesbudget (Standard 1 $). Ist es aufgebraucht, pausiert Claudius bis Mitternacht UTC. `/stats` zeigt die Ausgaben.
+**Kosten.** Jeder Aufruf wird über `config/prices.json` bepreist (USD pro 1 Mio. Tokens). Unbekannte Modelle nutzen `default`, trag deine Modelle dort also für genaue Zahlen ein. Pro Server gibt es ein Tagesbudget (Standard 1 $). Ist es aufgebraucht, pausiert Claudius bis Mitternacht in der Zeitzone des Servers (`/einstellungen`, Sprache). Die Limits-Seite zeigt die Kosten von heute und insgesamt. `/stats` zeigt die Ausgaben.
 
 ## Befehle
 
@@ -131,6 +131,7 @@ Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer f�
 - Fakten werden nur für den User abgerufen, zu dem sie gehören. Das Gedächtnis-Modell speichert nur Fakten über den Sprecher selbst, nie über andere.
 - Eine kurze **Gruppen-Notiz** pro Server hält Gemeinsames fest, etwa Insider-Witze. Sie wird pro beitragendem User gespeichert, `/vergiss` entfernt also dessen Teil.
 - `/zusammenfassung` schickt die letzten Channel-Nachrichten auf Anfrage an deinen KI-Anbieter. Davon wird nichts gespeichert.
+- Der Owner kann Direktnachrichten für den ganzen Bot unter `/einstellungen`, Rechte ausschalten. Claudius ignoriert DMs dann; `/optin`, `/profil`, `/vergiss` und `/hilfe` funktionieren dort weiter.
 - Nachrichten gehen an den KI-Anbieter, den du einstellst. Wähl einen, dem du vertraust.
 
 **Feste Grenzen.** Sie werden immer nach der Persönlichkeit angehängt und lassen sich in Discord nicht bearbeiten: keine Beleidigungen wegen Herkunft, Religion, Geschlecht, Sexualität oder Behinderung, keine Angriffe auf Leute außerhalb des Gesprächs, kein Weitererzählen, und kein Gefrotzel, wenn jemand wirklich verletzt ist.
