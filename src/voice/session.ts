@@ -238,14 +238,15 @@ export class VoiceSession {
     const said = speakable(r.text);
     if (!said || this.closed) return;
     const s = this.settings();
-    const voice = replyLanguage(said, p.language ?? s.language) === 'en' ? s.voice.voiceEn : s.voice.voiceDe;
+    const lang = replyLanguage(said, p.language ?? s.language);
+    const voice = lang === 'en' ? s.voice.voiceEn : s.voice.voiceDe;
     // speak the first sentence while the rest is synthesized, so he starts talking sooner
     const [first, rest] = firstSentence(said);
     this.interrupted = false;
     try {
-      const firstAudio = await this.synthesize(first, voice, p.userId);
+      const firstAudio = await this.synthesize(first, voice, lang, p.userId);
       if (this.closed) return;
-      const restAudio = rest ? this.synthesize(rest, voice, p.userId) : null;
+      const restAudio = rest ? this.synthesize(rest, voice, lang, p.userId) : null;
       restAudio?.catch(() => {}); // handled below, after the first part played
       console.log(`voice reply ${Date.now() - p.heardAt} ms after the speaker stopped (${said.length} chars)`);
       await this.io.play(firstAudio);
@@ -264,9 +265,9 @@ export class VoiceSession {
     }
   }
 
-  private async synthesize(text: string, voice: string, userId: string): Promise<Buffer> {
+  private async synthesize(text: string, voice: string, lang: 'de' | 'en', userId: string): Promise<Buffer> {
     this.env.llm.assertBudget(this.budget(this.settings()));
-    const audio = await this.env.tts.speak(text, voice);
+    const audio = await this.env.tts.speak(text, voice, lang);
     this.env.llm.book({ guildId: this.guildId, userId, purpose: 'tts' }, this.env.tts.model, ttsCost(text.length), text.length);
     return audio;
   }

@@ -277,8 +277,15 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
       }
     }
     if (id === 'set:m:voices') {
+      const known = await app.voice.knownVoices();
+      const unknown = known ? [v('de'), v('en')].filter((x) => !known.includes(x)) : [];
       if (!fitsSlot(v('de'), 'de') || !fitsSlot(v('en'), 'en')) error = t(lang(), 'set.voice.badname');
-      else {
+      else if (unknown.length) {
+        // suggest the voices with the same first name, e.g. Adam -> en-US-AdamMultilingualNeural
+        const first = (x: string) => x.split('-')[2]?.replace(/(Multilingual)?Neural$|:.*$/, '');
+        const near = known!.filter((k) => unknown.some((u) => first(k) === first(u))).slice(0, 4);
+        error = t(lang(), 'set.voice.unknown', { voice: unknown.join(', '), near: near.length ? near.join(', ') : '—' });
+      } else {
         setSetting(app.db, g, 'voice.voiceDe', v('de'));
         setSetting(app.db, g, 'voice.voiceEn', v('en'));
       }

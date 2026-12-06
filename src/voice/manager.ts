@@ -64,6 +64,12 @@ export class VoiceManager {
     return this.live.get(guildId)?.session;
   }
 
+  /** Voice names the speech provider offers, or null when it cannot say (no keys, or no list). */
+  async knownVoices(): Promise<string[] | null> {
+    const list = (await this.speech?.tts.voices?.()) ?? [];
+    return list.length ? list : null;
+  }
+
   async join(port: GuildPort, askerId: string, textChannelId: string, query: string | null): Promise<JoinResult> {
     const pending = this.connecting.get(port.id);
     if (pending) {

@@ -663,3 +663,50 @@ describe('round 2 review fixes', () => {
     expect(fitsSlot("de-DE-x'><Neural", 'de')).toBe(false);
   });
 });
+
+describe('Azure voice names (live finding: de-DE-AdamMultilingualNeural does not exist)', () => {
+  const azure = async (status: number, voices: string[] = []) => {
+    const { AzureTTS } = await import('../src/voice/tts.js');
+    const sent: { url: string; body: string }[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      sent.push({ url, body: String(init?.body ?? '') });
+      if (url.endsWith('/voices/list')) return new Response(JSON.stringify(voices.map((ShortName) => ({ ShortName }))), { status: 200 });
+      return new Response(status === 200 ? new Uint8Array(4) : '', { status });
+    }) as unknown as typeof fetch;
+    return { tts: new AzureTTS('k', 'northeurope', f), sent };
+  };
+
+  it('a multilingual English voice reading German text is told the language', async () => {
+    const { tts, sent } = await azure(200);
+    await tts.speak('Na du', 'en-US-AdamMultilingualNeural', 'de');
+    expect(sent[0].body).toContain("<voice name='en-US-AdamMultilingualNeural'><lang xml:lang='de-DE'>Na du</lang></voice>");
+    await tts.speak('Na du', 'de-DE-ConradNeural', 'de');
+    expect(sent[1].body).toContain("<voice name='de-DE-ConradNeural'>Na du</voice>");
+  });
+
+  it('a voice Azure rejects (400) is a setup problem that names the voice', async () => {
+    const { ConfigError } = await import('../src/llm/index.js');
+    const { tts } = await azure(400);
+    await expect(tts.speak('x', 'de-DE-AdamMultilingualNeural', 'de')).rejects.toThrow(ConfigError);
+    await expect(tts.speak('x', 'de-DE-AdamMultilingualNeural', 'de')).rejects.toThrow(/de-DE-AdamMultilingualNeural/);
+  });
+
+  it('/settings refuses a voice the region does not offer and suggests the real one', async () => {
+    const { handleInteraction } = await import('../src/commands/handlers.js');
+    const { fakeInteraction } = await import('./discord-fake.js');
+    const { getSettings } = await import('../src/settings.js');
+    const base = makeApp();
+    const { tts } = await azure(200, ['de-DE-ConradNeural', 'en-US-AndrewNeural', 'en-US-AdamMultilingualNeural', 'de-DE-Klaus:MAI-Voice-2.1']);
+    base.app.voice = new VoiceManager({ db: base.db, llm: base.app.llm, chat: base.app.chat, memory: base.memory }, { stt: new FakeSTT(), tts });
+    const submit = async (de: string) => {
+      const m = fakeInteraction({ kind: 'modal', userId: 'mod', manageGuild: true, customId: 'set:m:voices', fields: { de, en: 'en-US-AndrewNeural' } });
+      await handleInteraction(m.i, base.app);
+      return m.replies[0]?.embeds?.[0]?.data?.footer?.text ?? '';
+    };
+    expect(await submit('de-DE-AdamMultilingualNeural')).toMatch(/Azure kennt de-DE-AdamMultilingualNeural .* nicht\. Ähnliche: en-US-AdamMultilingualNeural/);
+    expect(getSettings(base.db, 'g1').voice.voiceDe).toBe('de-DE-ConradNeural');
+    expect(await submit('en-US-AdamMultilingualNeural')).toBe('');
+    expect(getSettings(base.db, 'g1').voice.voiceDe).toBe('en-US-AdamMultilingualNeural');
+    expect(await submit('de-DE-Klaus:MAI-Voice-2.1')).toBe('');
+  });
+});

@@ -2,12 +2,14 @@ import { ConfigError } from '../llm/index.js';
 
 export interface TTS {
   readonly model: string;
-  /** Returns 48 kHz mono s16le PCM. */
-  speak(text: string, voice: string): Promise<Buffer>;
+  /** Returns 48 kHz mono s16le PCM. lang: the language of the text, so a multilingual voice speaks it natively. */
+  speak(text: string, voice: string, lang?: 'de' | 'en'): Promise<Buffer>;
+  /** The voice names this account can use, when the provider can list them. */
+  voices?(): Promise<string[]>;
 }
 
-/** Azure voice ids, incl. HD voices like de-DE-Seraphina:DragonHDLatestNeural. */
-export const VOICE_NAME = /^[a-z]{2,3}-[A-Z]{2}-[A-Za-z:]+Neural$/;
+/** Azure voice ids, incl. HD and MAI voices like de-DE-Seraphina:DragonHDLatestNeural or de-DE-Klaus:MAI-Voice-2.1. */
+export const VOICE_NAME = /^[a-z]{2,3}-[A-Z]{2}-[A-Za-z][\w:.-]{1,80}$/;
 /** A voice for the German slot speaks German (or is multilingual), and the same for English. */
 export const fitsSlot = (voice: string, lang: 'de' | 'en') => VOICE_NAME.test(voice) && (voice.startsWith(`${lang}-`) || /Multilingual/.test(voice));
 
@@ -43,9 +45,25 @@ export class AzureTTS implements TTS {
     private fetchFn: typeof fetch = fetch,
   ) {}
 
-  async speak(text: string, voice: string): Promise<Buffer> {
-    const lang = voice.split('-').slice(0, 2).join('-');
-    const ssml = `<speak version='1.0' xml:lang='${lang}'><voice name='${esc(voice)}'>${esc(text)}</voice></speak>`;
+  private voiceList?: Promise<string[]>;
+
+  /** The region's voice list, fetched once. */
+  voices(): Promise<string[]> {
+    this.voiceList ??= this.fetchFn(`https://${this.region}.tts.speech.microsoft.com/cognitiveservices/voices/list`, { headers: { 'Ocp-Apim-Subscription-Key': this.key } })
+      .then(async (r) => (r.ok ? ((await r.json()) as { ShortName: string }[]).map((v) => v.ShortName) : []))
+      .catch(() => []);
+    return this.voiceList.then((l) => {
+      if (!l.length) this.voiceList = undefined; // a failed lookup is retried next time
+      return l;
+    });
+  }
+
+  async speak(text: string, voice: string, lang?: 'de' | 'en'): Promise<Buffer> {
+    const voiceLocale = voice.split('-').slice(0, 2).join('-');
+    // a multilingual voice reads German with an English accent unless told the language of the text
+    const textLocale = lang === 'de' ? 'de-DE' : lang === 'en' ? 'en-US' : voiceLocale;
+    const body = textLocale !== voiceLocale ? `<lang xml:lang='${textLocale}'>${esc(text)}</lang>` : esc(text);
+    const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='${voiceLocale}'><voice name='${esc(voice)}'>${body}</voice></speak>`;
     const r = await this.fetchFn(`https://${this.region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: 'POST',
       headers: {
@@ -57,6 +75,7 @@ export class AzureTTS implements TTS {
       body: ssml,
     });
     if (r.status === 401 || r.status === 403) throw new ConfigError(`Azure rejected AZURE_SPEECH_KEY or AZURE_SPEECH_REGION (${r.status})`);
+    if (r.status === 400) throw new ConfigError(`Azure does not accept the voice ${voice} in region ${this.region} (400); pick another one in /settings, Voice`);
     if (!r.ok) throw new Error(`Azure TTS failed: ${r.status} ${(await r.text()).slice(0, 200)}`);
     return Buffer.from(await r.arrayBuffer());
   }
