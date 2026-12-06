@@ -235,7 +235,10 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
   if (id === 'set:cat' && i.isStringSelectMenu()) return void (await i.update(categoryView(app, g, i.values[0] as Cat, s.language, isOwner)));
 
   if (i.isStringSelectMenu()) {
-    if (id === 'set:features') for (const f of FEATURES) setSetting(app.db, g, `features.${f}`, i.values.includes(f));
+    if (id === 'set:features') {
+      for (const f of FEATURES) setSetting(app.db, g, `features.${f}`, i.values.includes(f));
+      if (!i.values.includes('voice') && g) app.voice.leave(g); // voice off ends a running session at once
+    }
     else if (id === 'set:voice.mode' || id === 'set:voice.interjectLevel' || id === 'set:language') setSetting(app.db, g, id.slice(4), i.values[0]);
     else if ((id === 'set:voice.voiceDe' || id === 'set:voice.voiceEn') && VOICE_NAME.test(i.values[0] ?? '')) setSetting(app.db, g, id.slice(4), i.values[0]);
   } else if (i.isChannelSelectMenu()) {

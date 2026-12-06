@@ -6,7 +6,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 
 [Deutsche Anleitung](README.de.md)
 
-> **Status:** Phase 2: text chat and voice channels. Voice receive with Discord's end-to-end encryption (DAVE) is tested offline and in the owner's live run; please report problems.
+> **Status:** Phase 2: text chat and voice channels. The voice libraries, including Discord's end-to-end encryption (DAVE), load and work offline; voice is not yet tested in a real Discord voice channel. Please report problems.
 
 ## Features
 
@@ -132,11 +132,11 @@ You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find
 2. Join a voice channel and type `/join`, or write *"@Claudius come to my channel"* or *"@Claudius go to channel Gaming"*. He only joins channels the asker may join, and leaves with `/leave`, when asked in chat, or after 2 minutes alone.
 3. Talk to him: *"Claudius, who won yesterday?"*. He answers in 1-3 spoken sentences; links and videos go to the text channel he was called from, and timers ping there too.
 
-**Modes** (`/settings`, Voice): *Wake word* answers only when an utterance contains "Claudius". *Always on* also lets a cheap gate model decide when he joins in (rarely, normal, often). With *Interruptible* on, he stops talking as soon as someone speaks.
+**Modes** (`/settings`, Voice): *Wake word* answers only when an utterance contains "Claudius". *Always on* also lets a cheap gate model decide when he joins in (rarely, normal, often). With *Interruptible* on, he stops talking when someone talks over him for a moment (a cough or a click does not count).
 
 **Voices**: German `de-DE-ConradNeural` and English `en-US-AndrewNeural` by default; he speaks in the language he heard. `/settings`, Voice has a list of voices per language and *Enter another voice* for any Azure voice name. Listen to all of them in the Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (filter by language, copy the name such as `de-DE-FlorianMultilingualNeural`). The full list of names: <https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts>.
 
-**Costs**: speech to text costs about $0.04 per audio hour at Groq, and every utterance is billed at least 10 seconds. Text to speech is billed per character by Azure (set your price in `config/prices.json`, `_voice`; the free F0 tier has 0.5 million characters per month). Both count into the daily budget per server. In *always on* mode **everything said in the channel is transcribed**, which costs more than wake-word mode, where only the transcription runs until someone says "Claudius". Sounds shorter than 0.4 s are dropped and cost nothing.
+**Costs**: speech to text costs about $0.04 per audio hour at Groq, and every utterance is billed at least 10 seconds. Text to speech is billed per character by Azure (set your price in `config/prices.json`, `_voice`; the free F0 tier has 0.5 million characters per month). Both count into the daily budget per server. In **both modes everything said in the channel is sent to Groq for transcription** (that is how he hears "Claudius"); *always on* adds one cheap gate call per utterance. Sounds shorter than 0.4 s are dropped and cost nothing. Banned users and a muted Claudius cost nothing either.
 
 **Check it**: `npm run smoke` speaks one sentence with Azure and sends it through Groq when the voice keys are set. The live part (Discord voice with DAVE encryption) is checked by joining a channel and talking to him.
 

@@ -32,11 +32,14 @@ export type JoinResult = { ok: true; channel: string } | { ok: false; reason: 'n
 
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
 
-/** "Gaming", "gaming-lounge", "🎮 Gaming": exact name first, then a channel whose name contains the query. */
+/** A channel id (from the slash option), else "Gaming", "gaming-lounge", "🎮 Gaming": exact name first, then a name containing it. */
 export function pickChannel(channels: VoiceChannelInfo[], query: string): VoiceChannelInfo | null {
+  const byId = channels.find((c) => c.id === query);
+  if (byId) return byId;
   const q = norm(query.replace(/^(kanal|channel|voice)\s+/i, ''));
   if (!q) return null;
-  return channels.find((c) => norm(c.name) === q) ?? channels.find((c) => norm(c.name).includes(q)) ?? null;
+  // a partial match needs 3 letters, so "a" does not pick the first channel with an a in it
+  return channels.find((c) => norm(c.name) === q) ?? (q.length >= 3 ? channels.find((c) => norm(c.name).includes(q)) : undefined) ?? null;
 }
 
 interface Live {
@@ -48,6 +51,8 @@ interface Live {
 
 export class VoiceManager {
   private live = new Map<string, Live>();
+  /** Joins still connecting, so two /join at once share one connection and one session. */
+  private connecting = new Map<string, Promise<JoinResult>>();
 
   constructor(
     private env: Omit<VoiceEnv, 'post' | 'stt' | 'tts'>,
@@ -60,6 +65,21 @@ export class VoiceManager {
   }
 
   async join(port: GuildPort, askerId: string, textChannelId: string, query: string | null): Promise<JoinResult> {
+    const pending = this.connecting.get(port.id);
+    if (pending) {
+      await pending.catch(() => {});
+      return this.joinNow(port, askerId, textChannelId, query);
+    }
+    const p = this.joinNow(port, askerId, textChannelId, query);
+    this.connecting.set(port.id, p);
+    try {
+      return await p;
+    } finally {
+      if (this.connecting.get(port.id) === p) this.connecting.delete(port.id);
+    }
+  }
+
+  private async joinNow(port: GuildPort, askerId: string, textChannelId: string, query: string | null): Promise<JoinResult> {
     const s = getSettings(this.env.db, port.id);
     if (!s.features.voice) return { ok: false, reason: 'feature_off' };
     if (!this.speech) return { ok: false, reason: 'no_keys' };
@@ -127,6 +147,14 @@ export class VoiceManager {
   /** Discord moved or kicked the bot out, or the channel is gone. */
   disconnected(guildId: string) {
     this.leave(guildId);
+  }
+
+  /** Someone dragged Claudius into another channel: follow it, so /voice and the alone check look at the right one. */
+  moved(guildId: string, channelId: string) {
+    const l = this.live.get(guildId);
+    if (!l || l.session.channelId === channelId) return;
+    l.session.channelId = channelId;
+    l.aloneSince = null;
   }
 
   leaveAll() {

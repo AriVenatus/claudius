@@ -27,7 +27,7 @@ export function makeApp(opts: { keys?: App['keys']; ownerId?: string } = {}) {
     keys,
     ownerId: opts.ownerId ?? 'owner',
     chat,
-    voice: new VoiceManager({ db, llm, chat }, null),
+    voice: new VoiceManager({ db, llm, chat, memory }, null),
     apiEmbeddingsAvailable: false,
     embedderChoice: () => 'local',
     switchEmbedder: async () => 0,

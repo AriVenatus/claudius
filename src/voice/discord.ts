@@ -53,6 +53,7 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
       connection.subscribe(player);
       const listening = new Set<string>();
 
+      connection.receiver.speaking.on('end', (userId) => session()?.speakingEnded(userId));
       connection.receiver.speaking.on('start', (userId) => {
         if (guild.members.cache.get(userId)?.user.bot) return;
         session()?.speakingStarted(userId);
@@ -63,7 +64,12 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
         const chunks: Buffer[] = [];
         let size = 0;
         opus.pipe(decoder).on('data', (b: Buffer) => {
-          if (size >= MAX_UTTERANCE_BYTES) return opus.destroy(); // cap: 30 s per utterance
+          if (size >= MAX_UTTERANCE_BYTES) {
+            // cap: 30 s per utterance. Destroying the source does not end the decoder, so finish by hand,
+            // or this speaker would stay in `listening` and never be heard again.
+            opus.destroy();
+            return done();
+          }
           chunks.push(b);
           size += b.length;
         });
@@ -75,7 +81,7 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
           void session()?.utterance(userId, member?.displayName ?? 'someone', pcm).catch((e) => console.error('voice utterance failed', e));
         };
         decoder.on('end', done).on('close', done).on('error', done);
-        opus.on('error', done);
+        opus.on('error', done).on('close', done);
       });
 
       return {

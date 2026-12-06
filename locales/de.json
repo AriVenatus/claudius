@@ -184,5 +184,6 @@
   "voice.mode.wake": "Weckwort",
   "voice.mode.always": "immer an",
   "set.voice.male": "männlich",
-  "set.voice.female": "weiblich"
+  "set.voice.female": "weiblich",
+  "voice.err.config": "⚠️ Voice-Einrichtung hakt ({detail}). Ein Admin muss die Schlüssel in der .env prüfen."
 }

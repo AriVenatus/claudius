@@ -120,7 +120,10 @@ export async function startBot(app: App, token: string, opts: { devGuildId?: str
   });
   client.on(Events.VoiceStateUpdate, (before, after) => {
     // the bot itself was disconnected or kicked: end the session
-    if (after.id === client.user?.id && !after.channelId) app.voice.disconnected(after.guild.id);
+    if (after.id === client.user?.id) {
+      if (!after.channelId) app.voice.disconnected(after.guild.id);
+      else app.voice.moved(after.guild.id, after.channelId);
+    }
     app.voice.checkAlone();
   });
   setInterval(() => app.voice.checkAlone(), 30_000).unref();

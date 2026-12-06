@@ -25,7 +25,8 @@ export interface VoiceControl {
 }
 
 interface Tool extends ToolDef {
-  feature: keyof GuildSettings['features'];
+  /** The feature switch that offers this tool; none = always offered. */
+  feature?: keyof GuildSettings['features'];
   run(args: any, ctx: ToolCtx): Promise<string>;
 }
 
@@ -142,7 +143,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'leave_voice',
-    feature: 'voice',
+    // no feature gate: switching voice off must never take away the way out
     description: 'Leave the voice channel you are in.',
     parameters: obj({}, []),
     async run(_args, ctx) {
@@ -165,7 +166,7 @@ export function randomTool(a: { kind: string; sides?: number; count?: number; op
 }
 
 export function enabledTools(s: GuildSettings): Tool[] {
-  return TOOLS.filter((t) => s.features[t.feature]);
+  return TOOLS.filter((t) => !t.feature || s.features[t.feature]);
 }
 
 export async function runTool(name: string, args: Record<string, unknown>, ctx: ToolCtx): Promise<string> {

@@ -12,14 +12,23 @@ const esc = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&g
 
 /** What can be read out: no links, no markdown, no emoji codes. Links go to the text channel instead. */
 export function speakable(text: string): string {
-  return text
+  const clean = text
     .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '$1')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/<a?:\w+:\d+>|<[@#][!&]?\d+>/g, '')
     .replace(/[*_`#>|~]/g, '')
+    .replace(/\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*/gu, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 600);
+    .trim();
+  return clean.length <= MAX_SPOKEN ? clean : cutAtSentence(clean);
+}
+
+const MAX_SPOKEN = 600;
+/** Cut a long reply after its last full sentence that fits, never mid-word. */
+function cutAtSentence(text: string): string {
+  const head = text.slice(0, MAX_SPOKEN);
+  const end = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
+  return end > 0 ? head.slice(0, end + 1) : head.slice(0, head.lastIndexOf(' ')).trim() + '…';
 }
 
 /** Azure neural text to speech over REST, raw 48 kHz PCM so nothing needs ffmpeg. */

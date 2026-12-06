@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import type { Chat } from '../chat.js';
 import type { DB } from '../db/index.js';
 import { ConfigError, CostLimitError, type Router } from '../llm/index.js';
+import { t } from '../i18n.js';
+import type { Memory } from '../memory.js';
+import { chatAllowed } from '../permissions.js';
 import { getSettings, type GuildSettings } from '../settings.js';
 import type { VoiceControl } from '../tools/index.js';
 import type { VideoResult } from '../tools/web.js';
@@ -24,7 +27,11 @@ const TRANSCRIPT_LINES = 10;
 /** Whisper writes the name in several ways; "Claudia" must not count. */
 const WAKE = /\b(c|k)laudi(us|o)\b[\s,.!?:;-]*/i;
 export const hasWakeWord = (text: string) => WAKE.test(text);
-export const stripWakeWord = (text: string) => text.replace(WAKE, '').replace(/^\s*(hey|hi|hallo|ok|okay|yo)[\s,.!]*$/i, '').trim();
+const GREETING = /^\s*(hey|hi|hallo|ok|okay|yo|na)[\s,.!]*/i;
+export const stripWakeWord = (text: string) => text.replace(WAKE, '').replace(GREETING, '').trim();
+
+/** A speaker must keep talking this long before Claudius stops: a cough or a click does not cut him off. */
+export const BARGE_IN_MS = 400;
 
 /** The audio side of a session: the Discord adapter in production, a fake in tests. */
 export interface VoiceIO {
@@ -38,6 +45,7 @@ export interface VoiceEnv {
   db: DB;
   llm: Router;
   chat: Chat;
+  memory: Memory;
   stt: STT;
   tts: TTS;
   /** Posts to the session's text channel (links and videos that cannot be spoken). */
@@ -69,6 +77,8 @@ export class VoiceSession {
   private pending: Pending | null = null;
   private responding = false;
   private sinceSpoke = 0;
+  private bargeTimers = new Map<string, NodeJS.Timeout>();
+  private warnedConfig = false;
   closed = false;
   readonly startedAt = Date.now();
   /** Seconds of speech heard, for /voice. */
@@ -77,7 +87,8 @@ export class VoiceSession {
   constructor(
     private env: VoiceEnv,
     readonly guildId: string,
-    readonly channelId: string,
+    /** Changes when someone drags Claudius into another channel. */
+    public channelId: string,
     readonly textChannelId: string,
     readonly io: VoiceIO,
   ) {}
@@ -90,9 +101,29 @@ export class VoiceSession {
     return { guildId: this.guildId, limitUsd: s.limits.dailyCostUsd };
   }
 
-  /** Discord says someone started speaking: with barge-in on, Claudius stops talking. */
-  speakingStarted(_userId: string) {
-    if (this.io.playing && this.settings().voice.bargeIn) this.io.stop();
+  /** Discord says someone started speaking: with barge-in on, Claudius stops once they keep talking for BARGE_IN_MS. */
+  speakingStarted(userId: string) {
+    if (!this.io.playing || !this.settings().voice.bargeIn || this.bargeTimers.has(userId)) return;
+    const timer = setTimeout(() => {
+      this.bargeTimers.delete(userId);
+      if (this.io.playing && !this.closed) this.io.stop();
+    }, BARGE_IN_MS);
+    timer.unref?.();
+    this.bargeTimers.set(userId, timer);
+  }
+
+  /** Discord says the speaker stopped: a short sound did not count as talking over him. */
+  speakingEnded(userId: string) {
+    clearTimeout(this.bargeTimers.get(userId));
+    this.bargeTimers.delete(userId);
+  }
+
+  /** Once per session: a key or region problem is said in the text channel, not only in the log. */
+  private async configProblem(e: ConfigError) {
+    console.error('voice config:', e.message);
+    if (this.warnedConfig) return;
+    this.warnedConfig = true;
+    await this.env.post(t(this.settings().language, 'voice.err.config', { detail: e.message }), []).catch(() => {});
   }
 
   /** One finished utterance of one user, 48 kHz stereo PCM. Resolves when it was handled (tests await it). */
@@ -101,6 +132,8 @@ export class VoiceSession {
     const sec = seconds(pcm48stereo);
     if (sec < MIN_UTTERANCE_S) return;
     const s = this.settings();
+    // the same gates as text: voice off, muted, banned speakers cost nothing and get nothing
+    if (!s.features.voice || chatAllowed(s, this.textChannelId) === 'muted' || this.env.memory.isBanned(userId, this.guildId)) return;
     try {
       this.env.llm.assertBudget(this.budget(s));
     } catch (e) {
@@ -108,19 +141,25 @@ export class VoiceSession {
       throw e;
     }
     this.heardSeconds += sec;
-    const t = await this.env.stt.transcribe(toWav16kMono(pcm48stereo));
+    let heard;
+    try {
+      heard = await this.env.stt.transcribe(toWav16kMono(pcm48stereo));
+    } catch (e) {
+      if (e instanceof ConfigError) return this.configProblem(e);
+      throw e;
+    }
     this.env.llm.book({ guildId: this.guildId, userId, purpose: 'stt' }, this.env.stt.model, sttCost(sec), sec);
-    if (!t.text) return;
-    this.transcript.push({ name: userName, text: t.text });
+    if (!heard.text) return;
+    this.transcript.push({ name: userName, text: heard.text });
     this.transcript.splice(0, Math.max(0, this.transcript.length - TRANSCRIPT_LINES));
     this.sinceSpoke++;
 
     let text: string | null = null;
-    if (hasWakeWord(t.text)) text = stripWakeWord(t.text) || t.text;
-    else if (s.voice.mode === 'always' && (await this.gate(s, userId))) text = t.text;
+    if (hasWakeWord(heard.text)) text = stripWakeWord(heard.text) || heard.text;
+    else if (s.voice.mode === 'always' && (await this.gate(s, userId))) text = heard.text;
     if (text === null) return;
     // a newer request replaces one that is still waiting, so he never answers a stale question
-    this.pending = { userId, userName, text, language: t.language };
+    this.pending = { userId, userName, text, language: heard.language };
     if (!this.responding) await this.drain();
   }
 
@@ -153,8 +192,8 @@ export class VoiceSession {
         this.pending = null;
         await this.respond(p).catch((e) => {
           if (e instanceof CostLimitError) return;
-          if (e instanceof ConfigError) console.error('voice config:', e.message);
-          else console.error('voice reply failed', e);
+          if (e instanceof ConfigError) return this.configProblem(e);
+          console.error('voice reply failed', e);
         });
       }
     } finally {
@@ -176,7 +215,15 @@ export class VoiceSession {
     this.env.llm.assertBudget(this.budget(s));
     const lang = p.language ?? s.language;
     const voice = lang === 'en' ? s.voice.voiceEn : s.voice.voiceDe;
-    const audio = await this.env.tts.speak(said, voice);
+    let audio: Buffer;
+    try {
+      audio = await this.env.tts.speak(said, voice);
+    } catch (e) {
+      // the answer is paid for already: when speaking fails it goes to the text channel instead
+      if (!links) await this.env.post(r.text, []);
+      if (e instanceof ConfigError) return this.configProblem(e);
+      throw e;
+    }
     this.env.llm.book({ guildId: this.guildId, userId: p.userId, purpose: 'tts' }, this.env.tts.model, ttsCost(said.length), said.length);
     if (!this.closed) await this.io.play(audio);
   }
@@ -184,6 +231,8 @@ export class VoiceSession {
   close() {
     this.closed = true;
     this.pending = null;
+    for (const timer of this.bargeTimers.values()) clearTimeout(timer);
+    this.bargeTimers.clear();
     this.io.stop();
   }
 }

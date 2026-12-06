@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setSetting } from '../src/settings.js';
 import type { VoiceControl } from '../src/tools/index.js';
 import { monoToStereo, toWav16kMono } from '../src/voice/audio.js';
 import { ALONE_MS, pickChannel, VoiceManager, type GuildPort, type VoiceChannelInfo } from '../src/voice/manager.js';
-import { hasWakeWord, stripWakeWord, type VoiceIO } from '../src/voice/session.js';
+import { BARGE_IN_MS, hasWakeWord, stripWakeWord, type VoiceIO } from '../src/voice/session.js';
 import { normLang, type STT } from '../src/voice/stt.js';
 import { speakable, type TTS } from '../src/voice/tts.js';
 import { makeApp, rowsFor } from './helpers.js';
@@ -87,7 +87,7 @@ function voiceApp(opts: { mode?: 'wake' | 'always'; level?: 'low' | 'normal' | '
   const base = makeApp();
   const stt = new FakeSTT();
   const tts = new FakeTTS();
-  base.app.voice = new VoiceManager({ db: base.db, llm: base.app.llm, chat: base.app.chat }, { stt, tts });
+  base.app.voice = new VoiceManager({ db: base.db, llm: base.app.llm, chat: base.app.chat, memory: base.memory }, { stt, tts });
   if (opts.mode) setSetting(base.db, 'g1', 'voice.mode', opts.mode);
   if (opts.level) setSetting(base.db, 'g1', 'voice.interjectLevel', opts.level);
   return { ...base, stt, tts };
@@ -262,21 +262,31 @@ describe('listening and speaking (asks 3-7, 12)', () => {
     expect(String(v.fake.calls[0].messages[0].content)).toMatch(/only if someone asks Claudius/);
   });
 
-  it('barge-in stops playback; switched off it does not', async () => {
-    const v = await joined();
-    v.io.hold = true;
-    v.stt.say('Claudius erzähl was');
-    const done = v.session.utterance('u', 'Ari', speech());
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(v.io.playing).toBe(true);
-    v.session.speakingStarted('friend');
-    expect(v.io.stops).toBe(1);
-    await done;
-    setSetting(v.db, 'g1', 'voice.bargeIn', false);
-    v.io.playing = true;
-    v.session.speakingStarted('friend');
-    expect(v.io.stops).toBe(1);
+  it('barge-in: talking over him for 400 ms stops playback, a short sound does not, switched off nothing does', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const v = await joined();
+      v.io.hold = true;
+      v.stt.say('Claudius erzähl was');
+      const done = v.session.utterance('u', 'Ari', speech());
+      await vi.waitFor(() => expect(v.io.playing).toBe(true));
+      v.session.speakingStarted('friend'); // a cough
+      vi.advanceTimersByTime(BARGE_IN_MS - 100);
+      v.session.speakingEnded('friend');
+      vi.advanceTimersByTime(1000);
+      expect(v.io.stops).toBe(0);
+      v.session.speakingStarted('friend'); // real talking
+      vi.advanceTimersByTime(BARGE_IN_MS);
+      expect(v.io.stops).toBe(1);
+      await done;
+      setSetting(v.db, 'g1', 'voice.bargeIn', false);
+      v.io.playing = true;
+      v.session.speakingStarted('friend');
+      vi.advanceTimersByTime(BARGE_IN_MS * 2);
+      expect(v.io.stops).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('links and videos go to the text channel, not into the voice', async () => {
@@ -468,5 +478,108 @@ describe('gaps found by planted defects', () => {
     };
     await v.session.utterance('u', 'Ari', speech());
     expect(v.io.played).toBe(0);
+  });
+});
+
+describe('round 1 review fixes', () => {
+  it('F3: a banned speaker and a muted Claudius cost nothing and get nothing', async () => {
+    const v = await joined();
+    v.memory.setBanned('troll', 'g1', true);
+    v.stt.say('Claudius, hallo');
+    await v.session.utterance('troll', 'Troll', speech());
+    expect(v.stt.calls).toHaveLength(0);
+    setSetting(v.db, 'g1', 'mutedUntil', Date.now() + 60_000);
+    v.stt.say('Claudius, hallo');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.stt.calls).toHaveLength(0);
+    expect(v.fake.calls).toHaveLength(0);
+    expect(v.tts.calls).toHaveLength(0);
+  });
+
+  it('F4: switching voice off ends the session at once; /leave and leave_voice stay available', async () => {
+    const { handleInteraction } = await import('../src/commands/handlers.js');
+    const { fakeInteraction } = await import('./discord-fake.js');
+    const { getSettings } = await import('../src/settings.js');
+    const v = await joined();
+    const off = fakeInteraction({ kind: 'select', userId: 'mod', manageGuild: true, customId: 'set:features', values: Object.keys(getSettings(v.db, 'g1').features).filter((f) => f !== 'voice') });
+    await handleInteraction(off.i, v.app);
+    expect(v.app.voice.session('g1')).toBeUndefined();
+    expect(v.io.destroyed).toBe(true);
+    const leave = fakeInteraction({ kind: 'command', userId: 'u', commandName: 'leave' });
+    await handleInteraction(leave.i, v.app);
+    expect(JSON.stringify(leave.replies[0])).not.toMatch(/ausgeschaltet/);
+    const { enabledTools } = await import('../src/tools/index.js');
+    expect(enabledTools(getSettings(v.db, 'g1')).map((t) => t.name)).toContain('leave_voice');
+    expect(enabledTools(getSettings(v.db, 'g1')).map((t) => t.name)).not.toContain('join_voice');
+  });
+
+  it('F4: a session whose voice feature was switched off elsewhere hears nothing', async () => {
+    const v = await joined();
+    setSetting(v.db, 'g1', 'features.voice', false);
+    v.stt.say('Claudius, hallo');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.stt.calls).toHaveLength(0);
+  });
+
+  it('F7: two joins at once make one connection and one session', async () => {
+    const v = voiceApp();
+    const p = fakePort();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const connect = p.port.connect;
+    p.port.connect = async (...a) => (await gate, connect(...a));
+    const a = v.app.voice.join(p.port, 'u', 't', null);
+    const b = v.app.voice.join(p.port, 'u', 't', null);
+    release();
+    expect(await a).toEqual({ ok: true, channel: 'Lounge' });
+    expect(await b).toEqual({ ok: true, channel: 'Lounge' });
+    expect(p.state.connects).toEqual(['v1']);
+  });
+
+  it('F8: a wrong Azure key: the answer goes to the text channel and the admin hint is posted once', async () => {
+    const { ConfigError } = await import('../src/llm/index.js');
+    const v = await joined();
+    v.tts.speak = async () => {
+      throw new ConfigError('Azure rejected AZURE_SPEECH_KEY or AZURE_SPEECH_REGION (401)');
+    };
+    for (const n of [1, 2]) {
+      v.stt.say(`Claudius, frage ${n}`);
+      await v.session.utterance('u', 'Ari', speech());
+    }
+    expect(v.sent.filter((x) => x?.startsWith('(fake)'))).toHaveLength(2);
+    expect(v.sent.filter((x) => x?.includes('AZURE_SPEECH_KEY'))).toHaveLength(1);
+    expect(v.io.played).toBe(0);
+  });
+
+  it('F8: a wrong Groq key is said in the text channel instead of a silent bot', async () => {
+    const { ConfigError } = await import('../src/llm/index.js');
+    const v = await joined();
+    v.stt.transcribe = async () => {
+      throw new ConfigError('Groq rejected GROQ_API_KEY (401)');
+    };
+    await v.session.utterance('u', 'Ari', speech());
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.sent.filter((x) => x?.includes('GROQ_API_KEY'))).toHaveLength(1);
+  });
+
+  it('F9: dragged into another channel, he follows it', async () => {
+    const v = await joined();
+    v.app.voice.moved('g1', 'v2');
+    expect(v.app.voice.session('g1')?.channelId).toBe('v2');
+  });
+
+  it('F10: the slash option picks by id; one letter does not match a channel', async () => {
+    const chans = [{ id: '111', name: 'General', askerCanJoin: true, botCanJoin: true }, { id: '222', name: 'General', askerCanJoin: true, botCanJoin: true }];
+    expect(pickChannel(chans, '222')?.id).toBe('222');
+    expect(pickChannel([{ id: 'x', name: 'Lounge', askerCanJoin: true, botCanJoin: true }], 'n')).toBeNull();
+  });
+
+  it('F12, F13: emoji are not read out, long replies end at a sentence, a greeting before the name goes', () => {
+    expect(speakable('Klar 😄 mach ich 👍🏽')).toBe('Klar mach ich');
+    const long = `${'Das ist ein Satz. '.repeat(40)}Und das hier wird abgeschnitten`;
+    const out = speakable(long);
+    expect(out.length).toBeLessThanOrEqual(600);
+    expect(out.endsWith('Satz.')).toBe(true);
+    expect(stripWakeWord('Hey Claudius, wie spät ist es')).toBe('wie spät ist es');
   });
 });

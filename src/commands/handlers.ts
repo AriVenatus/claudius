@@ -40,7 +40,7 @@ export function memberInfo(i: Interaction): MemberInfo {
 
 const FEATURE_OF: Record<string, FeatureKey> = {
   timer: 'timers', stopwatch: 'timers', remind: 'timers', search: 'search', youtube: 'youtube', roastme: 'roastme',
-  quiz: 'quiz', poll: 'poll', dice: 'dice', coin: 'dice', pick: 'dice', summary: 'summary', join: 'voice', leave: 'voice', voice: 'voice',
+  quiz: 'quiz', poll: 'poll', dice: 'dice', coin: 'dice', pick: 'dice', summary: 'summary', join: 'voice', voice: 'voice',
 };
 const ADMIN_ONLY = new Set(['settings', 'stats', 'admin']);
 const ephemeral = { flags: MessageFlags.Ephemeral } as const;
@@ -232,7 +232,7 @@ async function command(i: ChatInputCommandInteraction, app: App, s: GuildSetting
       if (!i.guild) return void (await i.reply({ content: t(lang, 'voice.err.not_found'), ...ephemeral }));
       await i.deferReply(ephemeral); // errors are for the asker only; the join announcement is the public message
       const ch = i.options.getChannel('channel');
-      const r = await app.voice.join(guildPort(i.guild, () => app.voice.disconnected(i.guildId!)), i.user.id, i.channelId, ch ? ch.name ?? null : null);
+      const r = await app.voice.join(guildPort(i.guild, () => app.voice.disconnected(i.guildId!)), i.user.id, i.channelId, ch ? ch.id : null);
       return void (await i.editReply(r.ok ? t(lang, 'voice.joined', { channel: r.channel }) : t(lang, r.reason === 'no_keys' && admin ? 'voice.err.no_keys.admin' : `voice.err.${r.reason}`)));
     }
 

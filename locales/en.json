@@ -184,5 +184,6 @@
   "voice.mode.wake": "wake word",
   "voice.mode.always": "always on",
   "set.voice.male": "male",
-  "set.voice.female": "female"
+  "set.voice.female": "female",
+  "voice.err.config": "⚠️ Voice setup problem ({detail}). An admin needs to check the keys in .env."
 }
