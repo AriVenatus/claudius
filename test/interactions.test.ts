@@ -137,7 +137,7 @@ describe('first-run and error copy', () => {
     const e = replies[0].embeds[0].data;
     expect(replies[0].flags).toBeDefined();
     expect(e.title).toBe('Was Claudius kann');
-    expect(e.fields.map((f: any) => f.name)).toHaveLength(6);
+    expect(e.fields.map((f: any) => f.name)).toHaveLength(7);
   });
 
   it('the welcome is short and points to /hilfe instead of repeating it', async () => {

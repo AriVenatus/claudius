@@ -7,6 +7,9 @@ import { t } from './i18n.js';
 import { ConfigError, CostLimitError } from './llm/index.js';
 import { chatAllowed } from './permissions.js';
 import { syncProfile } from './profile.js';
+import type { VoiceControl } from './tools/index.js';
+import { guildPort } from './voice/discord.js';
+import type { JoinResult } from './voice/manager.js';
 import { dmEnabled, getSettings } from './settings.js';
 import type { TimerRow } from './tools/timers.js';
 
@@ -57,13 +60,16 @@ export async function onMessage(msg: Message, app: App, botId: string): Promise<
   if (!text) return;
   if ('sendTyping' in msg.channel) await msg.channel.sendTyping().catch(() => {});
   try {
-    const r = await app.chat.handle({
-      userId: msg.author.id,
-      userName: msg.member?.displayName ?? msg.author.displayName,
-      guildId: msg.guildId,
-      channelId: msg.channelId,
-      text,
-    });
+    const r = await app.chat.handle(
+      {
+        userId: msg.author.id,
+        userName: msg.member?.displayName ?? msg.author.displayName,
+        guildId: msg.guildId,
+        channelId: msg.channelId,
+        text,
+      },
+      { voice: msg.guild ? voiceControl(app, msg.guild, msg.author.id, msg.channelId) : undefined },
+    );
     await msg.reply({ content: r.text.slice(0, 2000), allowedMentions: { repliedUser: false } });
     if (r.videos.length && 'send' in msg.channel) await msg.channel.send({ embeds: videoEmbeds(r.videos) });
   } catch (e) {
@@ -112,6 +118,12 @@ export async function startBot(app: App, token: string, opts: { devGuildId?: str
     prune();
     setInterval(prune, 6 * 3600_000);
   });
+  client.on(Events.VoiceStateUpdate, (before, after) => {
+    // the bot itself was disconnected or kicked: end the session
+    if (after.id === client.user?.id && !after.channelId) app.voice.disconnected(after.guild.id);
+    app.voice.checkAlone();
+  });
+  setInterval(() => app.voice.checkAlone(), 30_000).unref();
   client.on(Events.GuildCreate, (g) => void (welcome(g, app), g.members.fetch().catch(() => {})));
   client.on(Events.MessageCreate, (m) => void onMessage(m, app, client.user!.id));
   client.on(Events.InteractionCreate, (i) => void handleInteraction(i, app));
@@ -138,4 +150,25 @@ async function postDailyQuestions(client: Client, app: App) {
       if (!(e instanceof CostLimitError)) console.error('daily question failed', guildId, e);
     }
   }
+}
+
+/** What the chat model may do with voice channels, answered in plain English for the model to retell. */
+export function voiceControl(app: App, guild: Guild, askerId: string, textChannelId: string): VoiceControl {
+  const say: Record<Exclude<JoinResult, { ok: true }>['reason'], string> = {
+    no_keys: 'Voice is not set up on this bot (GROQ_API_KEY and AZURE_SPEECH_KEY/REGION missing). Tell the user.',
+    not_in_voice: 'The asker is not in a voice channel. Ask them to join one first or to name a channel.',
+    not_found: 'No voice channel with that name that the asker can join.',
+    no_access: 'The asker cannot join that channel.',
+    not_joinable: 'Claudius lacks permission to connect or speak in that channel, or it is full.',
+    feature_off: 'Voice is switched off on this server.',
+  };
+  return {
+    async join(channel) {
+      const r = await app.voice.join(guildPort(guild, () => app.voice.disconnected(guild.id)), askerId, textChannelId, channel);
+      return r.ok ? `Joined voice channel "${r.channel}". Say briefly that you are on your way.` : say[r.reason];
+    },
+    async leave() {
+      return app.voice.leave(guild.id) ? 'Left the voice channel.' : 'Claudius was not in a voice channel.';
+    },
+  };
 }

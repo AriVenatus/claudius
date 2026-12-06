@@ -21,6 +21,7 @@ import { randomTool } from '../tools/index.js';
 import { formatMs, parseDuration, parseWhen, TimerError } from '../tools/timers.js';
 import { youtubeSearch } from '../tools/web.js';
 import { handleSettingsComponent, isSettingsComponent, settingsHome } from './settingsUi.js';
+import { guildPort } from '../voice/discord.js';
 
 /** Whether a user is a member of the server the interaction comes from. */
 async function isMember(i: Interaction, userId: string): Promise<boolean> {
@@ -39,7 +40,7 @@ export function memberInfo(i: Interaction): MemberInfo {
 
 const FEATURE_OF: Record<string, FeatureKey> = {
   timer: 'timers', stopwatch: 'timers', remind: 'timers', search: 'search', youtube: 'youtube', roastme: 'roastme',
-  quiz: 'quiz', poll: 'poll', dice: 'dice', coin: 'dice', pick: 'dice', summary: 'summary',
+  quiz: 'quiz', poll: 'poll', dice: 'dice', coin: 'dice', pick: 'dice', summary: 'summary', join: 'voice', leave: 'voice',
 };
 const ADMIN_ONLY = new Set(['settings', 'stats', 'admin']);
 const ephemeral = { flags: MessageFlags.Ephemeral } as const;
@@ -227,6 +228,17 @@ async function command(i: ChatInputCommandInteraction, app: App, s: GuildSetting
       return void (await i.editReply((await summarize(app, i.guildId, i.user.id, lines)).slice(0, 2000)));
     }
 
+    case 'join': {
+      if (!i.guild) return void (await i.reply({ content: t(lang, 'voice.err.not_found'), ...ephemeral }));
+      await i.deferReply();
+      const ch = i.options.getChannel('channel');
+      const r = await app.voice.join(guildPort(i.guild, () => app.voice.disconnected(i.guildId!)), i.user.id, i.channelId, ch ? ch.name ?? null : null);
+      return void (await i.editReply(r.ok ? t(lang, 'voice.joined', { channel: r.channel }) : t(lang, `voice.err.${r.reason}`)));
+    }
+
+    case 'leave':
+      return void (await i.reply({ content: t(lang, i.guildId && app.voice.leave(i.guildId) ? 'voice.left' : 'voice.notin'), ...ephemeral }));
+
     case 'help':
       return void (await i.reply({ embeds: [helpEmbed(lang)], ...ephemeral }));
 
@@ -304,6 +316,7 @@ export function helpEmbed(lang: Lang) {
       { name: t(lang, 'help.memory'), value: t(lang, 'help.memory.v') },
       { name: t(lang, 'help.time'), value: t(lang, 'help.time.v') },
       { name: t(lang, 'help.web'), value: t(lang, 'help.web.v') },
+      { name: t(lang, 'help.voice'), value: t(lang, 'help.voice.v') },
       { name: t(lang, 'help.fun'), value: t(lang, 'help.fun.v') },
       { name: t(lang, 'help.admin'), value: t(lang, 'help.admin.v') },
     );

@@ -80,7 +80,7 @@ describe('/settings modals validate input', () => {
     const tgl = fakeInteraction({ kind: 'button', ...admin, customId: 'set:toggle:voice.bargeIn' });
     await handleInteraction(tgl.i, app);
     const s = getSettings(app.db, 'g1');
-    expect(s.voice).toEqual({ mode: 'always', interjectLevel: 'high', bargeIn: false });
+    expect(s.voice).toEqual({ mode: 'always', interjectLevel: 'high', bargeIn: false, voiceDe: 'de-DE-ConradNeural', voiceEn: 'en-US-AndrewNeural', announce: true });
     expect(s.language).toBe('en');
   });
 
@@ -140,5 +140,38 @@ describe('DM switch', () => {
     expect(JSON.stringify(onServer.replies[0])).not.toMatch(/Direktnachrichten/);
     await handleInteraction(fakeInteraction({ kind: 'button', userId: 'boss', manageGuild: true, customId: 'set:dm:toggle' }).i, app);
     expect(dmEnabled(app.db)).toBe(true);
+  });
+});
+
+describe('voice settings (ask 8)', () => {
+  it('picks voices from the list, takes a typed Azure name, refuses anything else, toggles the announcement', async () => {
+    const { app } = makeApp();
+    const pick = fakeInteraction({ kind: 'select', ...admin, customId: 'set:voice.voiceDe', values: ['de-DE-KatjaNeural'] });
+    await handleInteraction(pick.i, app);
+    expect(getSettings(app.db, 'g1').voice.voiceDe).toBe('de-DE-KatjaNeural');
+    const view = JSON.stringify(pick.replies[0]);
+    expect(view).toContain('de-DE-KatjaNeural');
+    expect(view).toContain('speech.microsoft.com/portal/voicegallery');
+
+    const custom = fakeInteraction({ kind: 'modal', ...admin, customId: 'set:m:voices', fields: { de: 'de-DE-FlorianMultilingualNeural', en: 'en-GB-RyanNeural' } });
+    await handleInteraction(custom.i, app);
+    expect(getSettings(app.db, 'g1').voice).toMatchObject({ voiceDe: 'de-DE-FlorianMultilingualNeural', voiceEn: 'en-GB-RyanNeural' });
+
+    const bad = fakeInteraction({ kind: 'modal', ...admin, customId: 'set:m:voices', fields: { de: "x'><speak>", en: 'en-GB-RyanNeural' } });
+    await handleInteraction(bad.i, app);
+    expect(getSettings(app.db, 'g1').voice.voiceDe).toBe('de-DE-FlorianMultilingualNeural');
+    expect(footer(bad.replies[0])).toMatch(/kein Azure-Stimmenname/);
+
+    const tgl = fakeInteraction({ kind: 'button', ...admin, customId: 'set:toggle:voice.announce' });
+    await handleInteraction(tgl.i, app);
+    expect(getSettings(app.db, 'g1').voice.announce).toBe(false);
+  });
+
+  it('the English settings page names the voices too', async () => {
+    const { categoryView } = await import('../src/commands/settingsUi.js');
+    const { app } = makeApp();
+    const text = categoryView(app, 'g1', 'voice', 'en', false).embeds[0].data.description!;
+    expect(text).toContain('English voice: `en-US-AndrewNeural`');
+    expect(text).toContain('Announcement on join');
   });
 });

@@ -57,7 +57,7 @@ export function buildSystemPrompt(i: PromptInput): string {
     if (i.episodes.length) sections.push(`Recent conversations with ${i.userName}:\n${i.episodes.map((e) => `- ${e}`).join('\n')}`);
   }
   if (i.groupNote) sections.push(`Server group notes (shared, general):\n${i.groupNote}`);
-  sections.push('Use tools when they help: web search, YouTube search, timers, reminders, stopwatch, dice. Never invent search results.');
+  sections.push('Use tools when they help: web search, YouTube search, timers, reminders, stopwatch, dice, joining or leaving a voice channel. Never invent search results.');
   // Last, so nothing written by users, admins or the memory model can come after it.
   sections.push(HARD_LIMITS);
   return sections.join('\n\n');

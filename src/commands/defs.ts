@@ -1,4 +1,4 @@
-import { PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 
 // Base names are English; German clients see the de localizations.
 const cmd = (name: string, de: string, desc: string, deDesc: string) =>
@@ -48,6 +48,9 @@ export const COMMANDS = [
     .addStringOption((o) => o.setName('options').setNameLocalization('de', 'optionen').setDescription('a; b; c').setDescriptionLocalization('de', 'a; b; c').setRequired(true)),
   cmd('summary', 'zusammenfassung', 'What did I miss here?', 'Was hab ich hier verpasst?')
     .addIntegerOption((o) => o.setName('hours').setNameLocalization('de', 'stunden').setDescription('how far back (default 3)').setDescriptionLocalization('de', 'wie weit zurück (Standard 3)').setMinValue(1).setMaxValue(48)),
+  cmd('join', 'join', 'Claudius joins your voice channel', 'Claudius kommt in deinen Sprachkanal')
+    .addChannelOption((o) => o.setName('channel').setNameLocalization('de', 'kanal').setDescription('another voice channel (default: yours)').setDescriptionLocalization('de', 'anderer Sprachkanal (Standard: deiner)').addChannelTypes(ChannelType.GuildVoice)),
+  cmd('leave', 'leave', 'Claudius leaves the voice channel', 'Claudius verlässt den Sprachkanal'),
   cmd('help', 'hilfe', 'What Claudius can do', 'Was Claudius alles kann'),
   // Hidden from members by default; server owners can also show them to the admin role under Server Settings > Integrations.
   cmd('settings', 'einstellungen', '(admin) Configure Claudius', '(Admin) Claudius einstellen').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),

@@ -10,7 +10,10 @@
   "voice": {
     "mode": "wake",
     "interjectLevel": "normal",
-    "bargeIn": true
+    "bargeIn": true,
+    "voiceDe": "de-DE-ConradNeural",
+    "voiceEn": "en-US-AndrewNeural",
+    "announce": true
   },
   "features": {
     "search": true,
@@ -22,7 +25,8 @@
     "dice": true,
     "summary": true,
     "dailyQuestion": false,
-    "groupNote": true
+    "groupNote": true,
+    "voice": true
   },
   "dailyQuestion": {
     "channelId": null,

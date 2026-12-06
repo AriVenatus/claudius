@@ -4,7 +4,7 @@ import type { ChatMessage } from './llm/types.js';
 import { DM, type Memory, type Profile } from './memory.js';
 import { buildSystemPrompt } from './prompt.js';
 import { getSettings } from './settings.js';
-import { enabledTools, runTool } from './tools/index.js';
+import { enabledTools, runTool, type VoiceControl } from './tools/index.js';
 import type { Timers } from './tools/timers.js';
 import type { VideoResult } from './tools/web.js';
 
@@ -14,6 +14,8 @@ export interface Incoming {
   guildId: string | null;
   channelId: string;
   text: string;
+  /** Spoken in a voice channel: short answers, no markdown. */
+  voice?: boolean;
 }
 
 export interface Reply {
@@ -72,7 +74,7 @@ export class Chat {
     for (const [k, l] of this.recent) this.recent.set(k, l.filter((x) => x.userId !== userId));
   }
 
-  async handle(m: Incoming, opts: { fetch?: typeof fetch; now?: number } = {}): Promise<Reply> {
+  async handle(m: Incoming, opts: { fetch?: typeof fetch; now?: number; voice?: VoiceControl } = {}): Promise<Reply> {
     const s = getSettings(this.db, m.guildId);
     const optedIn = this.memory.isOptedIn(m.userId);
     const profile: Profile = optedIn ? this.memory.getProfile(m.userId) : {};
@@ -90,6 +92,7 @@ export class Chat {
       groupNote: s.features.groupNote ? this.memory.getGroupNote(m.guildId) : '',
       now: new Date(opts.now ?? Date.now()),
       timezone: s.timezone,
+      voice: m.voice,
     });
 
     const history: ChatMessage[] = (this.recent.get(m.channelId) ?? []).map((l) =>
@@ -97,7 +100,7 @@ export class Chat {
     );
     const messages: ChatMessage[] = [{ role: 'system', content: system }, ...history, { role: 'user', content: `${m.userName}: ${m.text}` }];
 
-    const ctx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], fetch: opts.fetch, now: opts.now };
+    const ctx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], fetch: opts.fetch, now: opts.now, voice: opts.voice };
     const tools = enabledTools(s).map(({ name, description, parameters }) => ({ name, description, parameters }));
     const cost = { guildId: m.guildId, userId: m.userId, purpose: 'chat', limitUsd: s.limits.dailyCostUsd };
 

@@ -6,7 +6,7 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 
 [English README](README.md)
 
-> **Stand:** Phase 1, Text-Chat. Voice (zuhören und sprechen im Voice-Channel) kommt in Phase 2.
+> **Stand:** Phase 2: Text-Chat und Sprachkanäle. Der Sprach-Empfang mit Discords Ende-zu-Ende-Verschlüsselung (DAVE) ist offline und im Live-Test des Owners geprüft; Probleme bitte melden.
 
 ## Funktionen
 
@@ -19,6 +19,7 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 | **Zeit** | Mehrere benannte Timer, Stoppuhr, Erinnerungen. Überleben einen Neustart. |
 | **Spaß** | `/roastme`, `/quiz` mit Punktestand, `/umfrage` (auch aus einem Satz), Würfel, Münze, Zufallsauswahl, `/zusammenfassung`, Tagesfrage. |
 | **Einstellungen in Discord** | `/einstellungen` für Modelle, Persönlichkeit, Sprache, Funktionen, Limits, Rechte und Voice. |
+| **Voice** | Kommt in deinen Sprachkanal (`/join` oder *„@Claudius komm zu mir“*), hört zu und antwortet laut mit Azure-Stimmen. Weckwort oder immer an, und man kann ihm ins Wort fallen. |
 | **Admin** | Stummschalten, erlaubte Channels, User sperren, Daten anderer ansehen oder löschen, `/stats`, Tageslimit für Kosten. |
 
 ## Schnellstart
@@ -33,7 +34,7 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 
    Bis 100 Server ist das nur ein Schalter, ohne Verifizierung.
 4. Unter **Bot** den Schalter **Public Bot** ausschalten, damit nur du Claudius auf Server holen kannst. Das Gedächtnis gilt serverübergreifend, also hol ihn nur auf Server, denen du vertraust.
-5. Unter **OAuth2, URL Generator** die Scopes `bot` und `applications.commands` wählen, dazu die Bot-Rechte *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History* und *Send Polls*. Die URL öffnen und den Bot auf deinen Server holen.
+5. Unter **OAuth2, URL Generator** die Scopes `bot` und `applications.commands` wählen, dazu die Bot-Rechte *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History*, *Send Polls* und für Voice *Connect* und *Speak*. Die URL öffnen und den Bot auf deinen Server holen.
 
 Name, Profilbild und Banner kommen aus `config/profile/`: `name.txt`, `avatar.png` und `banner.png` (auch `.jpg`, `.gif` oder `.webp`). `banner.de.png` / `banner.en.png` haben Vorrang und richten sich nach `language` in `config/defaults.json`, weil der Bot-Account nur einen Banner für alle Server hat. Claudius überträgt sie beim Start auf den Bot-Account, nur wenn sich eine Datei geändert hat; fehlt eine Datei, bleibt der Wert unverändert. Discord erlaubt etwa zwei Namensänderungen pro Stunde; eine fehlgeschlagene Änderung wird beim nächsten Start wiederholt. Profilbild und Banner gelten global, auf jedem Server gleich.
 
@@ -44,7 +45,7 @@ git clone <dieses Repo> claudius && cd claudius
 cp .env.example .env    # dann ausfüllen
 ```
 
-Mindestens nötig sind `DISCORD_TOKEN`, `OWNER_ID` (deine eigene User-ID) und ein KI-Schlüssel: `LLM_API_KEY` für Abacus RouteLLM oder einen anderen OpenAI-kompatiblen Anbieter, oder `ANTHROPIC_API_KEY`. Ohne Schlüssel kannst du ihn mit `LLM_FAKE=1` trotzdem ausprobieren. Jede Variable ist in `.env.example` erklärt.
+Mindestens nötig sind `DISCORD_TOKEN`, `OWNER_ID` (deine eigene User-ID) und ein KI-Schlüssel: `LLM_API_KEY` für Abacus RouteLLM oder einen anderen OpenAI-kompatiblen Anbieter, oder `ANTHROPIC_API_KEY`. Ohne Schlüssel kannst du ihn mit `LLM_FAKE=1` trotzdem ausprobieren. Für Voice kommen `GROQ_API_KEY`, `AZURE_SPEECH_KEY` und `AZURE_SPEECH_REGION` dazu (siehe [Voice](#voice)). Jede Variable ist in `.env.example` erklärt.
 
 ### 3. Mit Docker starten (empfohlen)
 
@@ -93,7 +94,7 @@ Claudius spricht mit jeder **OpenAI-kompatiblen** API über `LLM_BASE_URL` und `
 Unter **/einstellungen, KI & Modelle** stellst du pro Server drei Modelle ein. Standard ist `claude-haiku-4-5`, das Abacus und die Claude-API verstehen; bei anderen Anbietern trägst du dort zuerst eigene Modellnamen ein. Die Modellnamen trägst du so ein, wie dein Anbieter sie listet; bei Abacus über `GET /v1/models`.
 
 - **Chat-Modell**: für Gespräche und Tools. Es muss Tool-Aufrufe können; `npm run smoke` prüft das.
-- **Gate-Modell**: ein günstiges Ja/Nein-Modell, das entscheidet, wann Claudius sich einmischt. Es wird im Voice-Channel genutzt (Phase 2).
+- **Gate-Modell**: ein günstiges Ja/Nein-Modell, das entscheidet, wann Claudius sich einmischt. Es wird im Sprachkanal im Modus „immer an“ genutzt.
 - **Gedächtnis-Modell**: ein günstiges Modell, das aus Gesprächen Fakten und ein Stil-Profil macht.
 
 Mit dem Präfix `anthropic:` (z. B. `anthropic:claude-haiku-4-5`) läuft das Modell über die native Claude-API mit `ANTHROPIC_API_KEY`. Das Modell `fake` antwortet offline.
@@ -117,11 +118,27 @@ Mit dem Präfix `anthropic:` (z. B. `anthropic:claude-haiku-4-5`) läuft das Mod
 | `/umfrage` | `frage` + `optionen: a; b; c`, oder nur ein Satz, dann schlägt Claudius Optionen vor. |
 | `/wuerfel`, `/muenze`, `/zufall` | Zufall. |
 | `/zusammenfassung` | Private Zusammenfassung der letzten Stunden in diesem Channel. |
+| `/join` | Claudius kommt in deinen Sprachkanal oder in den bei `kanal` angegebenen. |
+| `/leave` | Claudius verlässt den Sprachkanal. |
 | `/einstellungen` | Einstellungsmenü für Admins. |
 | `/stats` | Admin: Nutzung und Kosten. |
 | `/admin mute\|unmute\|ban\|unban` | Moderation für Admins. |
 
 Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer für die Pizza“*, *„such mir ein Lofi-Video“*, *„erinner mich um 18:00 an den Müll“*.
+
+## Voice
+
+1. Schlüssel besorgen: **Groq** (Sprache zu Text) unter <https://console.groq.com/keys>, und eine **Azure Speech**-Ressource im Azure-Portal (*Ressource erstellen, Speech-Dienst*; unter *Schlüssel und Endpunkt* stehen Schlüssel und Region, z. B. `westeurope`). In der `.env` als `GROQ_API_KEY`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` eintragen und neu starten.
+2. In einen Sprachkanal gehen und `/join` tippen, oder *„@Claudius komm zu mir“* bzw. *„@Claudius geh in Kanal Gaming“* schreiben. Er geht nur in Kanäle, die der Fragende selbst betreten darf, und geht mit `/leave`, auf Zuruf im Chat oder nach 2 Minuten allein wieder raus.
+3. Mit ihm reden: *„Claudius, wer hat gestern gewonnen?“*. Er antwortet in 1-3 gesprochenen Sätzen; Links und Videos landen im Text-Channel, aus dem er gerufen wurde, und Timer pingen dort.
+
+**Modi** (`/einstellungen`, Voice): *Weckwort* antwortet nur, wenn eine Äußerung „Claudius“ enthält. *Immer an* lässt zusätzlich ein günstiges Gate-Modell entscheiden, wann er sich einmischt (selten, normal, oft). Mit *Unterbrechbar* hört er auf zu reden, sobald jemand spricht.
+
+**Stimmen**: Standard sind `de-DE-ConradNeural` und `en-US-AndrewNeural`; er spricht in der Sprache, die er gehört hat. Unter `/einstellungen`, Voice gibt es eine Liste pro Sprache und *Andere Stimme eintragen* für jeden Azure-Stimmennamen. Alle Stimmen anhören kannst du in der Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (nach Sprache filtern, den Namen wie `de-DE-FlorianMultilingualNeural` kopieren). Die vollständige Namensliste: <https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts>.
+
+**Kosten**: Sprache zu Text kostet bei Groq etwa 0,04 $ pro Audiostunde, jede Äußerung wird mit mindestens 10 Sekunden berechnet. Text zu Sprache rechnet Azure pro Zeichen ab (deinen Preis in `config/prices.json` unter `_voice` eintragen; die kostenlose Stufe F0 hat 0,5 Mio. Zeichen pro Monat). Beides zählt ins Tagesbudget des Servers. Im Modus *immer an* wird **alles transkribiert, was im Kanal gesagt wird**; das kostet mehr als der Weckwort-Modus, in dem nur die Transkription läuft, bis jemand „Claudius“ sagt. Geräusche unter 0,4 s werden verworfen und kosten nichts.
+
+**Prüfen**: `npm run smoke` lässt Azure einen Satz sprechen und schickt ihn durch Groq, wenn die Voice-Schlüssel gesetzt sind. Den Live-Teil (Discord-Voice mit DAVE-Verschlüsselung) prüfst du, indem du in einen Kanal gehst und mit ihm redest.
 
 ## Datenschutz
 
@@ -130,6 +147,7 @@ Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer f�
 - Admins eines Servers können das Gedächtnis von Mitgliedern dieses Servers ansehen und löschen, der Owner bei allen. `/optin` sagt das dazu. Sperren durch Server-Admins gelten auf dem Server, Sperren durch den Owner überall.
 - Fakten werden nur für den User abgerufen, zu dem sie gehören. Das Gedächtnis-Modell speichert nur Fakten über den Sprecher selbst, nie über andere.
 - Eine kurze **Gruppen-Notiz** pro Server hält Gemeinsames fest, etwa Insider-Witze. Sie wird pro beitragendem User gespeichert, `/vergiss` entfernt also dessen Teil.
+- **Voice**: Audio wird nie gespeichert, auch nicht kurz auf der Platte; es liegt nur im Arbeitsspeicher, bis es transkribiert ist. Alle im Sprachkanal werden transkribiert und können eine Antwort bekommen. Gespeichert werden nur die Gespräche von Usern mit `/optin` mit Claudius, wie im Text. Beim Beitreten sagt Claudius im Text-Channel an, dass er zuhört (abschaltbar unter `/einstellungen`, Voice).
 - `/zusammenfassung` schickt die letzten Channel-Nachrichten auf Anfrage an deinen KI-Anbieter. Davon wird nichts gespeichert.
 - Der Owner kann Direktnachrichten für den ganzen Bot unter `/einstellungen`, Rechte ausschalten. Claudius ignoriert DMs dann; `/optin`, `/profil`, `/vergiss` und `/hilfe` funktionieren dort weiter.
 - Nachrichten gehen an den KI-Anbieter, den du einstellst. Wähl einen, dem du vertraust.
@@ -142,7 +160,7 @@ Der Standardtext steht in `config/persona.de.md` und `config/persona.en.md`. Adm
 
 ## Grenzen
 
-- Vorerst nur Text. Voice kommt in Phase 2.
+- Voice: ein Sprachkanal pro Server gleichzeitig. Die Antwort beginnt, wenn der Sprecher 0,8 s Pause macht; rechne mit ein bis zwei Sekunden, bis er redet.
 - Kein Abspielen von Musik oder Videos.
 - Die YouTube-API erlaubt 100 Suchen pro Tag. Tavily ist bis 1000 Suchen pro Monat kostenlos.
 - Ein Prozess und eine SQLite-Datei. Für einen Freundeskreis bis einige Hundert User reicht das locker.

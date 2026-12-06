@@ -8,6 +8,7 @@ import { FakeLLM } from '../src/llm/fake.js';
 import { Router } from '../src/llm/index.js';
 import { Memory } from '../src/memory.js';
 import { setSetting } from '../src/settings.js';
+import { VoiceManager } from '../src/voice/manager.js';
 import { Timers } from '../src/tools/timers.js';
 
 export interface Scene {
@@ -25,9 +26,10 @@ export function makeDemoApp(): App & { fake: FakeLLM } {
   const memory = new Memory(db, new HashEmbedder());
   const timers = new Timers(db, () => {});
   for (const k of ['chatModel', 'gateModel', 'profileModel']) setSetting(db, 'g1', `ai.${k}`, 'fake');
+  const chat = new Chat(db, llm, memory, timers, {});
   return {
-    db, llm, memory, timers, fake, keys: {}, ownerId: 'owner',
-    chat: new Chat(db, llm, memory, timers, {}),
+    db, llm, memory, timers, fake, keys: {}, ownerId: 'owner', chat,
+    voice: new VoiceManager({ db, llm, chat }, null),
     apiEmbeddingsAvailable: false, embedderChoice: () => 'local', switchEmbedder: async () => 0,
   };
 }

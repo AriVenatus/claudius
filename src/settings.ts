@@ -4,14 +4,14 @@ import { getMeta, setMeta, type DB } from './db/index.js';
 const defaults = JSON.parse(readFileSync(new URL('../config/defaults.json', import.meta.url), 'utf8'));
 
 export type FeatureKey =
-  | 'search' | 'youtube' | 'timers' | 'roastme' | 'quiz' | 'poll' | 'dice' | 'summary' | 'dailyQuestion' | 'groupNote';
+  | 'search' | 'youtube' | 'timers' | 'roastme' | 'quiz' | 'poll' | 'dice' | 'summary' | 'dailyQuestion' | 'groupNote' | 'voice';
 
 export interface GuildSettings {
   language: 'de' | 'en';
   timezone: string;
   ai: { chatModel: string; gateModel: string; profileModel: string };
   persona: string | null;
-  voice: { mode: 'wake' | 'always'; interjectLevel: 'low' | 'normal' | 'high'; bargeIn: boolean };
+  voice: { mode: 'wake' | 'always'; interjectLevel: 'low' | 'normal' | 'high'; bargeIn: boolean; voiceDe: string; voiceEn: string; announce: boolean };
   features: Record<FeatureKey, boolean>;
   dailyQuestion: { channelId: string | null; time: string };
   limits: { dailyCostUsd: number };

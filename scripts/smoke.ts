@@ -7,6 +7,10 @@ import { COMMANDS } from '../src/commands/defs.js';
 import { openDb } from '../src/db/index.js';
 import { Router } from '../src/llm/index.js';
 import { getSettings } from '../src/settings.js';
+import { generateDependencyReport } from '@discordjs/voice';
+import { monoToStereo, toWav16kMono } from '../src/voice/audio.js';
+import { GroqSTT } from '../src/voice/stt.js';
+import { AzureTTS } from '../src/voice/tts.js';
 
 const env = process.env;
 const fail = (m: string) => {
@@ -46,6 +50,19 @@ client.once(Events.ClientReady, async (c) => {
     );
     console.log(`ok   LLM ${env.LLM_FAKE === '1' ? '(fake)' : model} answered${res.toolCalls.length ? ' with a tool call: tool calling works' : `, but without a tool call: "${res.content.slice(0, 80)}"`}`);
     if (env.LLM_FAKE !== '1' && !res.toolCalls.length) console.warn('WARN tools (search, timers) need tool calling; try another chat model in /settings');
+    // Voice: speak one sentence with Azure, send it to Groq, compare. Audio stays in memory and is not played.
+    const report = generateDependencyReport();
+    console.log(`ok   voice libraries: opus ${/opusscript: \d/.test(report) ? 'opusscript' : 'missing'}, DAVE ${/@snazzah\/davey: \d/.test(report) ? 'ok' : 'missing'}`);
+    if (env.GROQ_API_KEY && env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) {
+      const voice = getSettings(db, null).voice.voiceDe;
+      const sentence = 'Hallo, hier ist Claudius. Der Sprachtest läuft.';
+      const pcm = await new AzureTTS(env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION).speak(sentence, voice);
+      console.log(`ok   Azure TTS (${voice}) returned ${(pcm.length / 96000).toFixed(1)} s of audio`);
+      const back = await new GroqSTT(env.GROQ_API_KEY).transcribe(toWav16kMono(monoToStereo(pcm)));
+      console.log(`ok   Groq STT heard: "${back.text}" (language: ${back.language ?? 'unknown'})`);
+      if (!/claudius/i.test(back.text)) console.warn('WARN the transcript does not contain "Claudius"; the wake word may not trigger');
+      console.log('next live check: join a voice channel, type /join, then say "Claudius, wie spät ist es?"');
+    } else console.log('skip voice: set GROQ_API_KEY, AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in .env to test it');
     console.log('PASS smoke test');
     await client.destroy();
     process.exit(0);

@@ -9,6 +9,9 @@ import { ApiEmbedder, LocalEmbedder } from './embeddings.js';
 import { Router } from './llm/index.js';
 import { Memory } from './memory.js';
 import { Timers } from './tools/timers.js';
+import { VoiceManager } from './voice/manager.js';
+import { GroqSTT } from './voice/stt.js';
+import { AzureTTS } from './voice/tts.js';
 
 const env = process.env;
 if (!env.DISCORD_TOKEN) {
@@ -41,6 +44,16 @@ let client: Client | undefined;
 const timers = new Timers(db, (tm) => (client ? notifyTimer(client, app, tm) : undefined));
 const keys = { tavily: env.TAVILY_API_KEY || undefined, youtube: env.YOUTUBE_API_KEY || undefined };
 
+const chat = new Chat(db, llm, memory, timers, keys, (guildId) => {
+  const members = client?.guilds.cache.get(guildId)?.members.cache;
+  return members ? [...members.values()].flatMap((m) => [m.displayName, m.user.username, m.user.globalName ?? '']) : [];
+});
+// voice needs both: Groq to listen, Azure to speak
+const speech =
+  env.GROQ_API_KEY && env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION
+    ? { stt: new GroqSTT(env.GROQ_API_KEY), tts: new AzureTTS(env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION) }
+    : null;
+
 const app: App = {
   db,
   llm,
@@ -48,10 +61,8 @@ const app: App = {
   timers,
   keys,
   ownerId: env.OWNER_ID || undefined,
-  chat: new Chat(db, llm, memory, timers, keys, (guildId) => {
-    const members = client?.guilds.cache.get(guildId)?.members.cache;
-    return members ? [...members.values()].flatMap((m) => [m.displayName, m.user.username, m.user.globalName ?? '']) : [];
-  }),
+  chat,
+  voice: new VoiceManager({ db, llm, chat }, speech),
   apiEmbeddingsAvailable,
   embedderChoice: () => choice,
   async switchEmbedder(next) {
@@ -70,6 +81,7 @@ client = await startBot(app, env.DISCORD_TOKEN, { devGuildId: env.DEV_GUILD_ID |
 for (const sig of ['SIGINT', 'SIGTERM'] as const)
   process.on(sig, async () => {
     timers.stop();
+    app.voice.leaveAll();
     await client?.destroy();
     db.close();
     process.exit(0);

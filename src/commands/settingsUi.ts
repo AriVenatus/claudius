@@ -17,11 +17,20 @@ import { readFileSync } from 'node:fs';
 import type { App } from '../app.js';
 import { t, usd, type Lang } from '../i18n.js';
 import { spentToday, spentTotal } from '../llm/index.js';
+import { VOICE_NAME } from '../voice/tts.js';
 import { dmEnabled, getSettings, setDmEnabled, setSetting, type FeatureKey, type GuildSettings } from '../settings.js';
 
 const CATS = ['ai', 'voice', 'persona', 'language', 'features', 'limits', 'permissions'] as const;
 type Cat = (typeof CATS)[number];
-const FEATURES: FeatureKey[] = ['search', 'youtube', 'timers', 'roastme', 'quiz', 'poll', 'dice', 'summary', 'dailyQuestion', 'groupNote'];
+const FEATURES: FeatureKey[] = ['search', 'youtube', 'timers', 'roastme', 'quiz', 'poll', 'dice', 'summary', 'dailyQuestion', 'groupNote', 'voice'];
+
+/** A short list of Azure neural voices per language; any other one can be typed in (set:voice:custom). */
+export const VOICES = {
+  de: ['de-DE-ConradNeural', 'de-DE-KillianNeural', 'de-DE-FlorianMultilingualNeural', 'de-DE-BerndNeural', 'de-DE-KlausNeural', 'de-DE-KatjaNeural', 'de-DE-AmalaNeural', 'de-DE-SeraphinaMultilingualNeural'],
+  en: ['en-US-AndrewNeural', 'en-US-BrianNeural', 'en-US-GuyNeural', 'en-US-DavisNeural', 'en-GB-RyanNeural', 'en-US-AvaNeural', 'en-US-EmmaNeural', 'en-GB-SoniaNeural'],
+};
+const voiceOptions = (list: string[], current: string) =>
+  [...new Set([current, ...list])].slice(0, 25).map((v) => ({ label: v, value: v, default: v === current }));
 
 export const isSettingsComponent = (id: string) => id.startsWith('set:');
 
@@ -78,7 +87,17 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
       comps.push(row(btn('set:ai:models', t(lang, 'set.ai.edit'), ButtonStyle.Primary), ...(isOwner && app.apiEmbeddingsAvailable ? [btn('set:ai:embed', t(lang, 'set.ai.embedswitch'))] : []), back));
       break;
     case 'voice':
-      e.setDescription(t(lang, 'set.voice.note'));
+      e.setDescription(
+        [
+          t(lang, 'set.voice.note'),
+          '',
+          `${t(lang, 'set.voice.voiceDe')}: \`${s.voice.voiceDe}\``,
+          `${t(lang, 'set.voice.voiceEn')}: \`${s.voice.voiceEn}\``,
+          `${t(lang, 'set.voice.announce')}: ${onOff(s.voice.announce)}`,
+          '',
+          t(lang, 'set.voice.gallery'),
+        ].join('\n'),
+      );
       comps.push(
         row(new StringSelectMenuBuilder().setCustomId('set:voice.mode').addOptions(
           { label: t(lang, 'set.voice.wake'), value: 'wake', default: s.voice.mode === 'wake' },
@@ -87,7 +106,14 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
         row(new StringSelectMenuBuilder().setCustomId('set:voice.interjectLevel').addOptions(
           (['low', 'normal', 'high'] as const).map((v) => ({ label: `${t(lang, 'set.voice.interject')}: ${t(lang, `set.level.${v}`)}`, value: v, default: s.voice.interjectLevel === v })),
         )),
-        row(btn('set:toggle:voice.bargeIn', `${t(lang, 'set.voice.bargein')} ${onOff(s.voice.bargeIn)}`), back),
+        row(new StringSelectMenuBuilder().setCustomId('set:voice.voiceDe').setPlaceholder(t(lang, 'set.voice.voiceDe')).addOptions(voiceOptions(VOICES.de, s.voice.voiceDe))),
+        row(new StringSelectMenuBuilder().setCustomId('set:voice.voiceEn').setPlaceholder(t(lang, 'set.voice.voiceEn')).addOptions(voiceOptions(VOICES.en, s.voice.voiceEn))),
+        row(
+          btn('set:toggle:voice.bargeIn', `${t(lang, 'set.voice.bargein')} ${onOff(s.voice.bargeIn)}`),
+          btn('set:toggle:voice.announce', `${t(lang, 'set.voice.announce')} ${onOff(s.voice.announce)}`),
+          btn('set:voice:custom', t(lang, 'set.voice.custom')),
+          back,
+        ),
       );
       break;
     case 'persona': {
@@ -163,6 +189,7 @@ const input = (id: string, label: string, value: string, style = TextInputStyle.
 /** Which category view to re-render after a change, by custom id. */
 const CAT_OF: Record<string, Cat> = {
   'set:ai:embed': 'ai', 'set:m:models': 'ai', 'set:voice.mode': 'voice', 'set:voice.interjectLevel': 'voice', 'set:toggle:voice.bargeIn': 'voice',
+  'set:toggle:voice.announce': 'voice', 'set:voice.voiceDe': 'voice', 'set:voice.voiceEn': 'voice', 'set:m:voices': 'voice',
   'set:persona:reset': 'persona', 'set:groupnote:clear': 'persona', 'set:m:persona': 'persona', 'set:language': 'language', 'set:m:tz': 'language', 'set:features': 'features',
   'set:dq.channel': 'features', 'set:m:dqtime': 'features', 'set:m:limits': 'limits', 'set:adminRole': 'permissions', 'set:channels': 'permissions',
   'set:channels:clear': 'permissions', 'set:dm:toggle': 'permissions',
@@ -189,6 +216,11 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
       return void (await i.showModal(modal('set:m:persona', t(L, 'set.cat.persona'), [input('persona', t(L, 'set.cat.persona'), s.persona ?? defaultPersona(L), TextInputStyle.Paragraph, 4000)])));
     if (id === 'set:tz') return void (await i.showModal(modal('set:m:tz', t(L, 'set.lang.tz'), [input('tz', 'IANA (Europe/Berlin)', s.timezone, TextInputStyle.Short, 60)])));
     if (id === 'set:dq.time') return void (await i.showModal(modal('set:m:dqtime', t(L, 'set.dq.time'), [input('time', 'HH:MM', s.dailyQuestion.time, TextInputStyle.Short, 5)])));
+    if (id === 'set:voice:custom')
+      return void (await i.showModal(modal('set:m:voices', t(L, 'set.voice.custom'), [
+        input('de', t(L, 'set.voice.voiceDe'), s.voice.voiceDe, TextInputStyle.Short, 80),
+        input('en', t(L, 'set.voice.voiceEn'), s.voice.voiceEn, TextInputStyle.Short, 80),
+      ])));
     if (id === 'set:limits') return void (await i.showModal(modal('set:m:limits', t(L, 'set.cat.limits'), [input('usd', 'USD / day', String(s.limits.dailyCostUsd), TextInputStyle.Short, 10)])));
   }
 
@@ -199,6 +231,7 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
   if (i.isStringSelectMenu()) {
     if (id === 'set:features') for (const f of FEATURES) setSetting(app.db, g, `features.${f}`, i.values.includes(f));
     else if (id === 'set:voice.mode' || id === 'set:voice.interjectLevel' || id === 'set:language') setSetting(app.db, g, id.slice(4), i.values[0]);
+    else if ((id === 'set:voice.voiceDe' || id === 'set:voice.voiceEn') && VOICE_NAME.test(i.values[0] ?? '')) setSetting(app.db, g, id.slice(4), i.values[0]);
   } else if (i.isChannelSelectMenu()) {
     if (id === 'set:dq.channel') setSetting(app.db, g, 'dailyQuestion.channelId', i.values[0] ?? null);
     if (id === 'set:channels') setSetting(app.db, g, 'permissions.allowedChannels', [...i.values]);
@@ -206,6 +239,7 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
     setSetting(app.db, g, 'permissions.adminRoleId', i.values[0] ?? null);
   } else if (i.isButton()) {
     if (id === 'set:toggle:voice.bargeIn') setSetting(app.db, g, 'voice.bargeIn', !s.voice.bargeIn);
+    if (id === 'set:toggle:voice.announce') setSetting(app.db, g, 'voice.announce', !s.voice.announce);
     if (id === 'set:persona:reset') setSetting(app.db, g, 'persona', null);
     if (id === 'set:groupnote:clear' && g) app.memory.clearGroupNote(g);
     if (id === 'set:channels:clear') setSetting(app.db, g, 'permissions.allowedChannels', []);
@@ -231,6 +265,13 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
         setSetting(app.db, g, 'ai.chatModel', v('chat'));
         setSetting(app.db, g, 'ai.gateModel', v('gate'));
         setSetting(app.db, g, 'ai.profileModel', v('profile'));
+      }
+    }
+    if (id === 'set:m:voices') {
+      if (![v('de'), v('en')].every((x) => VOICE_NAME.test(x))) error = t(lang(), 'set.voice.badname');
+      else {
+        setSetting(app.db, g, 'voice.voiceDe', v('de'));
+        setSetting(app.db, g, 'voice.voiceEn', v('en'));
       }
     }
     if (id === 'set:m:persona') setSetting(app.db, g, 'persona', v('persona') || null);

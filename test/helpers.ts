@@ -7,6 +7,7 @@ import { Router } from '../src/llm/index.js';
 import { Memory } from '../src/memory.js';
 import { setSetting } from '../src/settings.js';
 import { Timers, type TimerRow } from '../src/tools/timers.js';
+import { VoiceManager } from '../src/voice/manager.js';
 
 /** A full App on an in-memory DB with the fake LLM and the hashing embedder. All guilds use model "fake". */
 export function makeApp(opts: { keys?: App['keys']; ownerId?: string } = {}) {
@@ -17,6 +18,7 @@ export function makeApp(opts: { keys?: App['keys']; ownerId?: string } = {}) {
   const fired: TimerRow[] = [];
   const timers = new Timers(db, (t) => void fired.push(t));
   const keys = opts.keys ?? {};
+  const chat = new Chat(db, llm, memory, timers, keys);
   const app: App = {
     db,
     llm,
@@ -24,7 +26,8 @@ export function makeApp(opts: { keys?: App['keys']; ownerId?: string } = {}) {
     timers,
     keys,
     ownerId: opts.ownerId ?? 'owner',
-    chat: new Chat(db, llm, memory, timers, keys),
+    chat,
+    voice: new VoiceManager({ db, llm, chat }, null),
     apiEmbeddingsAvailable: false,
     embedderChoice: () => 'local',
     switchEmbedder: async () => 0,

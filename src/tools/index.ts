@@ -14,6 +14,14 @@ export interface ToolCtx {
   videos: VideoResult[];
   fetch?: typeof fetch;
   now?: number;
+  /** Joining and leaving voice channels; only present when the turn came from a server text channel. */
+  voice?: VoiceControl;
+}
+
+export interface VoiceControl {
+  /** channel: a voice channel name, or null for the asker's own channel. Returns what happened, for the model. */
+  join(channel: string | null): Promise<string>;
+  leave(): Promise<string>;
 }
 
 interface Tool extends ToolDef {
@@ -120,6 +128,26 @@ export const TOOLS: Tool[] = [
     ),
     async run(a) {
       return randomTool(a);
+    },
+  },
+  {
+    name: 'join_voice',
+    feature: 'voice',
+    description: 'Join a voice channel to talk there. Use when someone asks you to come to their voice channel or to go to a named one.',
+    parameters: obj({ channel: str('voice channel name; leave empty for the channel the asker is in') }, []),
+    async run({ channel }, ctx) {
+      if (!ctx.voice) return 'Voice is not available here (only on servers).';
+      return ctx.voice.join(channel ? String(channel) : null);
+    },
+  },
+  {
+    name: 'leave_voice',
+    feature: 'voice',
+    description: 'Leave the voice channel you are in.',
+    parameters: obj({}, []),
+    async run(_args, ctx) {
+      if (!ctx.voice) return 'Voice is not available here (only on servers).';
+      return ctx.voice.leave();
     },
   },
 ];

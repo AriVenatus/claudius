@@ -1,0 +1,369 @@
+import { describe, expect, it } from 'vitest';
+import { setSetting } from '../src/settings.js';
+import type { VoiceControl } from '../src/tools/index.js';
+import { monoToStereo, toWav16kMono } from '../src/voice/audio.js';
+import { ALONE_MS, pickChannel, VoiceManager, type GuildPort, type VoiceChannelInfo } from '../src/voice/manager.js';
+import { hasWakeWord, stripWakeWord, type VoiceIO } from '../src/voice/session.js';
+import { normLang, type STT } from '../src/voice/stt.js';
+import { speakable, type TTS } from '../src/voice/tts.js';
+import { makeApp, rowsFor } from './helpers.js';
+
+/** One second of 48 kHz stereo silence-free PCM: long enough to count as an utterance. */
+const speech = (sec = 1) => Buffer.alloc(Math.round(sec * 48000 * 4), 1);
+
+class FakeSTT implements STT {
+  readonly model = 'fake-stt';
+  calls: Buffer[] = [];
+  constructor(private next: { text: string; language?: 'de' | 'en' }[] = []) {}
+  say(text: string, language?: 'de' | 'en') {
+    this.next.push({ text, language });
+    return this;
+  }
+  async transcribe(wav: Buffer) {
+    this.calls.push(wav);
+    return this.next.shift() ?? { text: '' };
+  }
+}
+
+class FakeTTS implements TTS {
+  readonly model = 'fake-tts';
+  calls: { text: string; voice: string }[] = [];
+  async speak(text: string, voice: string) {
+    this.calls.push({ text, voice });
+    return Buffer.alloc(9600);
+  }
+}
+
+class FakeIO implements VoiceIO {
+  playing = false;
+  played = 0;
+  stops = 0;
+  destroyed = false;
+  hold = false;
+  private release?: () => void;
+  play() {
+    this.played++;
+    if (!this.hold) return Promise.resolve();
+    this.playing = true;
+    return new Promise<void>((r) => (this.release = r));
+  }
+  stop() {
+    this.stops++;
+    this.playing = false;
+    this.release?.();
+  }
+  destroy() {
+    this.destroyed = true;
+  }
+}
+
+function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; humans?: number } = {}) {
+  const io = new FakeIO();
+  const sent: (string | null)[] = [];
+  const state = { humans: o.humans ?? 1, connects: [] as string[] };
+  const port: GuildPort = {
+    id: 'g1',
+    voiceChannels: () =>
+      o.channels ?? [
+        { id: 'v1', name: 'Lounge', askerCanJoin: true, botCanJoin: true },
+        { id: 'v2', name: '🎮 Gaming', askerCanJoin: true, botCanJoin: true },
+        { id: 'v3', name: 'Mods only', askerCanJoin: false, botCanJoin: true },
+        { id: 'v4', name: 'Full', askerCanJoin: true, botCanJoin: false },
+      ],
+    voiceChannelOf: () => (o.askerIn === undefined ? 'v1' : o.askerIn),
+    humansIn: () => state.humans,
+    async connect(channelId) {
+      state.connects.push(channelId);
+      return io;
+    },
+    async send(_c, text) {
+      sent.push(text);
+    },
+  };
+  return { port, io, sent, state };
+}
+
+function voiceApp(opts: { mode?: 'wake' | 'always'; level?: 'low' | 'normal' | 'high' } = {}) {
+  const base = makeApp();
+  const stt = new FakeSTT();
+  const tts = new FakeTTS();
+  base.app.voice = new VoiceManager({ db: base.db, llm: base.app.llm, chat: base.app.chat }, { stt, tts });
+  if (opts.mode) setSetting(base.db, 'g1', 'voice.mode', opts.mode);
+  if (opts.level) setSetting(base.db, 'g1', 'voice.interjectLevel', opts.level);
+  return { ...base, stt, tts };
+}
+
+async function joined(opts: Parameters<typeof voiceApp>[0] = {}) {
+  const v = voiceApp(opts);
+  const p = fakePort();
+  const r = await v.app.voice.join(p.port, 'u', 'text1', null);
+  expect(r).toEqual({ ok: true, channel: 'Lounge' });
+  return { ...v, ...p, session: v.app.voice.session('g1')! };
+}
+
+const usage = (db: any, purpose: string) => (db.prepare('SELECT COUNT(*) AS n FROM usage WHERE purpose = ?').get(purpose) as { n: number }).n;
+
+describe('audio helpers', () => {
+  it('48 kHz stereo becomes a 16 kHz mono WAV of a third of the samples', () => {
+    const wav = toWav16kMono(speech(1));
+    expect(wav.subarray(0, 4).toString()).toBe('RIFF');
+    expect(wav.readUInt32LE(24)).toBe(16000);
+    expect(wav.length).toBe(44 + 16000 * 2);
+    expect(monoToStereo(Buffer.alloc(200)).length).toBe(400);
+  });
+  it('wake word and language names', () => {
+    expect(hasWakeWord('Hey Claudius, wie spät ist es?')).toBe(true);
+    expect(hasWakeWord('klaudius mach mal')).toBe(true);
+    expect(hasWakeWord('frag mal die Claudia')).toBe(false);
+    expect(stripWakeWord('Claudius, wie spät ist es?')).toBe('wie spät ist es?');
+    expect(normLang('german')).toBe('de');
+    expect(normLang('en')).toBe('en');
+    expect(normLang('fr')).toBeUndefined();
+    expect(speakable('Hier: [Artikel](https://x.de) und https://y.de **fett**')).toBe('Hier: Artikel und fett');
+  });
+});
+
+describe('joining and leaving (asks 1, 2, 9)', () => {
+  it('/join goes to the caller\'s channel, announces, /leave ends it', async () => {
+    const v = voiceApp();
+    const p = fakePort();
+    expect(await v.app.voice.join(p.port, 'u', 'text1', null)).toEqual({ ok: true, channel: 'Lounge' });
+    expect(p.sent[0]).toMatch(/Lounge.*Audio wird nie gespeichert/s);
+    expect(v.app.voice.leave('g1')).toBe(true);
+    expect(p.io.destroyed).toBe(true);
+    expect(v.app.voice.leave('g1')).toBe(false);
+  });
+
+  it('announcement can be switched off', async () => {
+    const v = voiceApp();
+    setSetting(v.db, 'g1', 'voice.announce', false);
+    const p = fakePort();
+    await v.app.voice.join(p.port, 'u', 'text1', null);
+    expect(p.sent).toEqual([]);
+  });
+
+  it('picks a channel by name and refuses what the asker cannot join', async () => {
+    const v = voiceApp();
+    const p = fakePort();
+    expect(await v.app.voice.join(p.port, 'u', 't', 'Kanal gaming')).toEqual({ ok: true, channel: '🎮 Gaming' });
+    expect(await v.app.voice.join(p.port, 'u', 't', 'mods only')).toEqual({ ok: false, reason: 'not_found' });
+    expect(await v.app.voice.join(p.port, 'u', 't', 'full')).toEqual({ ok: false, reason: 'not_joinable' });
+    expect(await v.app.voice.join(p.port, 'u', 't', 'nirgendwo')).toEqual({ ok: false, reason: 'not_found' });
+    expect(await v.app.voice.join(fakePort({ askerIn: null }).port, 'u', 't', null)).toEqual({ ok: false, reason: 'not_in_voice' });
+    expect(pickChannel([{ id: 'a', name: 'Lounge 2', askerCanJoin: true, botCanJoin: true }, { id: 'b', name: 'lounge', askerCanJoin: true, botCanJoin: true }], 'Lounge')?.id).toBe('b');
+  });
+
+  it('without speech keys or with voice switched off it does not join', async () => {
+    const { app, db } = makeApp();
+    expect(await app.voice.join(fakePort().port, 'u', 't', null)).toEqual({ ok: false, reason: 'no_keys' });
+    const v = voiceApp();
+    setSetting(v.db, 'g1', 'features.voice', false);
+    expect(await v.app.voice.join(fakePort().port, 'u', 't', null)).toEqual({ ok: false, reason: 'feature_off' });
+    void db;
+  });
+
+  it('leaves by itself after 2 minutes alone (liveness)', async () => {
+    const v = await joined();
+    v.state.humans = 0;
+    v.app.voice.checkAlone(1000);
+    v.app.voice.checkAlone(1000 + ALONE_MS - 1);
+    expect(v.app.voice.session('g1')).toBeDefined();
+    v.app.voice.checkAlone(1000 + ALONE_MS);
+    expect(v.app.voice.session('g1')).toBeUndefined();
+    expect(v.io.destroyed).toBe(true);
+  });
+
+  it('someone coming back resets the alone clock', async () => {
+    const v = await joined();
+    v.state.humans = 0;
+    v.app.voice.checkAlone(0);
+    v.state.humans = 1;
+    v.app.voice.checkAlone(ALONE_MS - 10);
+    v.state.humans = 0;
+    v.app.voice.checkAlone(ALONE_MS);
+    v.app.voice.checkAlone(ALONE_MS + 1000);
+    expect(v.app.voice.session('g1')).toBeDefined();
+  });
+
+  it('chat: "komm in Kanal Gaming" joins through the join_voice tool, a hidden channel is refused', async () => {
+    const v = voiceApp();
+    const p = fakePort();
+    const control: VoiceControl = {
+      join: async (ch) => {
+        const r = await v.app.voice.join(p.port, 'u', 'text1', ch);
+        return r.ok ? `Joined ${r.channel}` : `refused: ${r.reason}`;
+      },
+      leave: async () => (v.app.voice.leave('g1') ? 'left' : 'not in voice'),
+    };
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'join_voice', args: { channel: 'Gaming' } }] });
+    v.fake.push((req) => String(req.messages.at(-1)?.content));
+    const r = await v.app.chat.handle({ userId: 'u', userName: 'Ari', guildId: 'g1', channelId: 'text1', text: 'komm in Kanal Gaming' }, { voice: control });
+    expect(r.text).toBe('Joined 🎮 Gaming');
+    expect(p.state.connects).toEqual(['v2']);
+    v.fake.push({ toolCalls: [{ id: 't2', name: 'join_voice', args: { channel: 'Mods only' } }] });
+    v.fake.push((req) => String(req.messages.at(-1)?.content));
+    const r2 = await v.app.chat.handle({ userId: 'u', userName: 'Ari', guildId: 'g1', channelId: 'text1', text: 'geh in mods only' }, { voice: control });
+    expect(r2.text).toBe('refused: not_found');
+    expect(p.state.connects).toEqual(['v2']);
+  });
+});
+
+describe('listening and speaking (asks 3-7, 12)', () => {
+  it('wake mode: answers "Claudius, ..." with the wake word stripped, in the voice of the detected language', async () => {
+    const v = await joined();
+    v.stt.say('Claudius, what time is it?', 'en');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.stt.calls).toHaveLength(1);
+    expect(v.stt.calls[0].subarray(0, 4).toString()).toBe('RIFF');
+    const last = v.fake.calls.at(-1)!;
+    expect(String(last.messages.at(-1)?.content)).toBe('Ari: what time is it?');
+    expect(String(last.messages[0].content)).toMatch(/voice channel: answer in 1-3 short spoken sentences/);
+    expect(v.tts.calls).toEqual([{ text: '(fake) Ari: what time is it?', voice: 'en-US-AndrewNeural' }]);
+    expect(v.io.played).toBe(1);
+  });
+
+  it('German speech uses the German voice set in /settings', async () => {
+    const v = await joined();
+    setSetting(v.db, 'g1', 'voice.voiceDe', 'de-DE-KillianNeural');
+    v.stt.say('Claudius wie geht es dir', 'de');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.tts.calls[0].voice).toBe('de-DE-KillianNeural');
+  });
+
+  it('noise under 0.4 s costs nothing', async () => {
+    const v = await joined();
+    await v.session.utterance('u', 'Ari', speech(0.3));
+    expect(v.stt.calls).toHaveLength(0);
+  });
+
+  it('always-on: the gate decides, the wake word skips the gate', async () => {
+    const v = await joined({ mode: 'always' });
+    v.stt.say('wer hat gestern gewonnen', 'de');
+    v.fake.push('{"speak": false}');
+    await v.session.utterance('a', 'Ari', speech());
+    expect(v.tts.calls).toHaveLength(0);
+    v.stt.say('weiß das jemand', 'de');
+    v.fake.push('{"speak": true}');
+    await v.session.utterance('b', 'Ben', speech());
+    expect(v.tts.calls).toHaveLength(1);
+    const gateCalls = () => v.fake.calls.filter((c) => c.json).length;
+    expect(gateCalls()).toBe(2);
+    expect(String(v.fake.calls[0].messages[1].content)).toBe('Ari: wer hat gestern gewonnen');
+    v.stt.say('Claudius, sag was', 'de');
+    await v.session.utterance('a', 'Ari', speech());
+    expect(gateCalls()).toBe(2);
+    expect(v.tts.calls).toHaveLength(2);
+  });
+
+  it('interject level changes the gate instruction', async () => {
+    const v = await joined({ mode: 'always', level: 'low' });
+    v.stt.say('hallo zusammen');
+    await v.session.utterance('a', 'Ari', speech());
+    expect(String(v.fake.calls[0].messages[0].content)).toMatch(/only if someone asks Claudius/);
+  });
+
+  it('barge-in stops playback; switched off it does not', async () => {
+    const v = await joined();
+    v.io.hold = true;
+    v.stt.say('Claudius erzähl was');
+    const done = v.session.utterance('u', 'Ari', speech());
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(v.io.playing).toBe(true);
+    v.session.speakingStarted('friend');
+    expect(v.io.stops).toBe(1);
+    await done;
+    setSetting(v.db, 'g1', 'voice.bargeIn', false);
+    v.io.playing = true;
+    v.session.speakingStarted('friend');
+    expect(v.io.stops).toBe(1);
+  });
+
+  it('links and videos go to the text channel, not into the voice', async () => {
+    const v = await joined();
+    v.stt.say('Claudius gib mir den Link');
+    v.fake.push('Hier: https://example.com/artikel');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.sent.at(-1)).toBe('Hier: https://example.com/artikel');
+    expect(v.tts.calls[0].text).toBe('Hier:');
+  });
+
+  it('a timer set by voice pings the linked text channel', async () => {
+    const v = await joined();
+    v.stt.say('Claudius stell einen Timer auf 5 Minuten');
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'set_timer', args: { duration: '5m', name: 'Pizza' } }] });
+    v.fake.push('Timer läuft.');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.timers.list('u').map((t) => t.channel_id)).toEqual(['text1']);
+  });
+});
+
+describe('privacy and cost in voice (asks 10, 11, 13-15)', () => {
+  it('planted case: a non-opted speaker leaves no row; the opted-in speaker\'s same sentence is stored', async () => {
+    const v = await joined();
+    v.memory.optIn('in');
+    for (const who of ['out', 'in']) {
+      v.stt.say('Claudius, ich wohne in Hamburg und mein Hund heißt Bello');
+      await v.session.utterance(who, who, speech());
+    }
+    expect(rowsFor(v.db, 'out')).toEqual(Object.fromEntries(Object.keys(rowsFor(v.db, 'out')).map((k) => [k, 0])));
+    const stored = v.db.prepare("SELECT content FROM messages WHERE user_id = 'in' AND role = 'user'").all() as { content: string }[];
+    expect(stored.map((r) => r.content)).toEqual(['ich wohne in Hamburg und mein Hund heißt Bello']);
+    expect(v.db.prepare("SELECT COUNT(*) AS n FROM usage WHERE user_id = 'out'").get()).toEqual({ n: 0 });
+  });
+
+  it('control: wake mode without the wake word costs only speech-to-text', async () => {
+    const v = await joined();
+    for (let n = 0; n < 5; n++) {
+      v.stt.say(`wir reden über das Spiel ${n}`);
+      await v.session.utterance('a', 'Ari', speech());
+    }
+    expect(v.fake.calls).toHaveLength(0);
+    expect(v.tts.calls).toHaveLength(0);
+    expect(usage(v.db, 'stt')).toBe(5);
+    expect(usage(v.db, 'tts')).toBe(0);
+  });
+
+  it('speech is priced: Whisper bills at least 10 s, Azure per character', async () => {
+    const v = await joined();
+    v.stt.say('Claudius, hallo');
+    await v.session.utterance('u', 'Ari', speech(2));
+    const rows = v.db.prepare("SELECT purpose, input_tokens AS units, cost_usd FROM usage WHERE purpose IN ('stt','tts') ORDER BY id").all() as any[];
+    expect(rows[0]).toMatchObject({ purpose: 'stt', units: 2 });
+    expect(rows[0].cost_usd).toBeCloseTo((10 / 3600) * 0.04, 8);
+    expect(rows[1].purpose).toBe('tts');
+    expect(rows[1].cost_usd).toBeCloseTo((v.tts.calls[0].text.length * 15) / 1e6, 10);
+  });
+
+  it('with the budget spent: no STT, no LLM, no TTS, silence', async () => {
+    const v = await joined();
+    setSetting(v.db, 'g1', 'limits.dailyCostUsd', 0.01);
+    const { guildToday } = await import('../src/llm/index.js');
+    v.db.prepare("INSERT INTO usage(guild_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES('g1','x','chat',0,0,0.01,?,0)").run(guildToday(v.db, 'g1'));
+    v.stt.say('Claudius, hallo');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.stt.calls).toHaveLength(0);
+    expect(v.fake.calls).toHaveLength(0);
+    expect(v.tts.calls).toHaveLength(0);
+    expect(v.io.played).toBe(0);
+  });
+
+  it('the budget running out between transcript and reply stops before TTS', async () => {
+    const v = await joined();
+    setSetting(v.db, 'g1', 'limits.dailyCostUsd', 0.01);
+    const { guildToday } = await import('../src/llm/index.js');
+    v.stt.say('Claudius, hallo');
+    v.fake.push(() => {
+      v.db.prepare("INSERT INTO usage(guild_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES('g1','x','chat',0,0,0.02,?,0)").run(guildToday(v.db, 'g1'));
+      return 'Antwort';
+    });
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.tts.calls).toHaveLength(0);
+  });
+
+  it('no file writes in the voice code', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = new URL('../src/voice/', import.meta.url);
+    for (const f of readdirSync(dir)) expect(readFileSync(new URL(f, dir), 'utf8')).not.toMatch(/\b(writeFile|createWriteStream|appendFile|mkdtemp)\b/);
+  });
+});

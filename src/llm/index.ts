@@ -74,6 +74,19 @@ export class Router {
     if (env.anthropicKey) this.anthropic = new AnthropicLLM(env.anthropicKey);
   }
 
+  /** Throws CostLimitError when the server's budget for today is spent (also counts calls still running). */
+  assertBudget(ctx: { guildId: string | null; limitUsd: number }): void {
+    if (spentToday(this.db, ctx.guildId) + (this.inFlight.get(ctx.guildId ?? 'dm') ?? 0) >= ctx.limitUsd) throw new CostLimitError('daily cost limit reached');
+  }
+
+  /** Book a cost that is not an LLM call (speech to text, text to speech). input/output are units, e.g. seconds or characters. */
+  book(ctx: { guildId: string | null; userId?: string; purpose: string }, model: string, usd: number, input = 0, output = 0): void {
+    const optedIn = ctx.userId && this.db.prepare('SELECT 1 FROM users WHERE id = ? AND opted_in = 1').get(ctx.userId);
+    this.db
+      .prepare('INSERT INTO usage(guild_id, user_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(ctx.guildId, optedIn ? ctx.userId : null, model, ctx.purpose, Math.round(input), Math.round(output), usd, guildToday(this.db, ctx.guildId), Date.now());
+  }
+
   async chat(
     req: ChatRequest,
     ctx: { guildId: string | null; userId?: string; purpose: string; limitUsd: number },

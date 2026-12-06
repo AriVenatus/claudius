@@ -6,7 +6,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 
 [Deutsche Anleitung](README.de.md)
 
-> **Status:** Phase 1 (text chat). Voice (listening and speaking in voice channels) is Phase 2.
+> **Status:** Phase 2: text chat and voice channels. Voice receive with Discord's end-to-end encryption (DAVE) is tested offline and in the owner's live run; please report problems.
 
 ## Features
 
@@ -19,6 +19,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 | **Time** | Several named timers, a stopwatch and reminders. They survive restarts. |
 | **Fun** | `/roastme`, `/quiz` with scores, `/poll` (also from a plain sentence), dice, coin, random pick, `/summary`, question of the day. |
 | **Settings in Discord** | `/settings` covers models, persona, language, features, limits, permissions and voice. |
+| **Voice** | Joins your voice channel (`/join` or *"@Claudius come to my channel"*), listens, and answers out loud with Azure voices. Wake word or always-on, and you can talk over him. |
 | **Admin** | Mute, channel allowlist, ban users, view or delete anyone's data, `/stats`, a daily cost limit. |
 
 ## Quick start
@@ -33,7 +34,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 
    Up to 100 servers these are a switch, with no verification needed.
 4. Under **Bot**, turn off **Public Bot**, so only you can add Claudius to servers. Memory is shared across servers, so every server Claudius joins should be one you trust.
-5. Under **OAuth2, URL Generator**, select scopes `bot` and `applications.commands`, and bot permissions *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History* and *Send Polls*. Open the URL and add the bot to your server.
+5. Under **OAuth2, URL Generator**, select scopes `bot` and `applications.commands`, and bot permissions *View Channels*, *Send Messages*, *Send Messages in Threads*, *Embed Links*, *Read Message History*, *Send Polls*, and for voice *Connect* and *Speak*. Open the URL and add the bot to your server.
 
 Name, avatar and banner come from `config/profile/`: `name.txt`, `avatar.png` and `banner.png` (also `.jpg`, `.gif` or `.webp`). `banner.de.png` / `banner.en.png` take precedence and follow `language` in `config/defaults.json`, since the bot account has one banner for all servers. Claudius applies them to the bot account on start, only when a file changed; a missing file leaves that field as it is. Discord allows about two name changes per hour; a failed change is retried on the next start. The avatar and banner are global, the same on every server.
 
@@ -44,7 +45,7 @@ git clone <this repo> claudius && cd claudius
 cp .env.example .env    # then fill it in
 ```
 
-At minimum: `DISCORD_TOKEN`, `OWNER_ID` (your own user id), and an AI key: `LLM_API_KEY` for Abacus RouteLLM or any OpenAI-compatible provider, or `ANTHROPIC_API_KEY`. Without a key you can still try it with `LLM_FAKE=1`. `.env.example` explains every variable.
+At minimum: `DISCORD_TOKEN`, `OWNER_ID` (your own user id), and an AI key: `LLM_API_KEY` for Abacus RouteLLM or any OpenAI-compatible provider, or `ANTHROPIC_API_KEY`. Without a key you can still try it with `LLM_FAKE=1`. For voice add `GROQ_API_KEY`, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` (see [Voice](#voice)). `.env.example` explains every variable.
 
 ### 3. Run with Docker (recommended)
 
@@ -93,7 +94,7 @@ Claudius talks to any **OpenAI-compatible** API through `LLM_BASE_URL` and `LLM_
 Under **/settings, AI & models** you set three models per server. The defaults are `claude-haiku-4-5`, which Abacus and the Claude API understand; with any other provider, set your own model names there first. Use the model names your provider lists; for Abacus that is `GET /v1/models`.
 
 - **Chat model**: conversations and tools. It must support tool calling; `npm run smoke` checks this.
-- **Gate model**: a cheap yes/no model that decides when to join in. It is used in voice (Phase 2).
+- **Gate model**: a cheap yes/no model that decides when to join in. It is used in voice channels in always-on mode.
 - **Memory model**: a cheap model that turns conversations into facts and a style profile.
 
 Prefix a model with `anthropic:` (for example `anthropic:claude-haiku-4-5`) to use the native Claude API with `ANTHROPIC_API_KEY`. The model `fake` answers offline.
@@ -117,11 +118,27 @@ Prefix a model with `anthropic:` (for example `anthropic:claude-haiku-4-5`) to u
 | `/poll` (`/umfrage`) | `question` + `options: a; b; c`, or only a sentence and Claudius suggests options. |
 | `/dice` (`/wuerfel`), `/coin` (`/muenze`), `/pick` (`/zufall`) | Randomness. |
 | `/summary` (`/zusammenfassung`) | Private summary of the last hours in this channel. |
+| `/join` | Claudius joins your voice channel, or the one given in `channel`. |
+| `/leave` | Claudius leaves the voice channel. |
 | `/settings` (`/einstellungen`) | Admin settings menu. |
 | `/stats` | Admin: usage and cost. |
 | `/admin mute\|unmute\|ban\|unban` | Admin moderation. |
 
 You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find me a lofi video"*, *"remind me at 18:00 to take out the trash"*.
+
+## Voice
+
+1. Get the keys: **Groq** (speech to text) at <https://console.groq.com/keys>, and an **Azure Speech** resource in the Azure portal (*Create a resource, Speech service*; then *Keys and Endpoint* gives the key and the region, e.g. `westeurope`). Put them in `.env` as `GROQ_API_KEY`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` and restart.
+2. Join a voice channel and type `/join`, or write *"@Claudius come to my channel"* or *"@Claudius go to channel Gaming"*. He only joins channels the asker may join, and leaves with `/leave`, when asked in chat, or after 2 minutes alone.
+3. Talk to him: *"Claudius, who won yesterday?"*. He answers in 1-3 spoken sentences; links and videos go to the text channel he was called from, and timers ping there too.
+
+**Modes** (`/settings`, Voice): *Wake word* answers only when an utterance contains "Claudius". *Always on* also lets a cheap gate model decide when he joins in (rarely, normal, often). With *Interruptible* on, he stops talking as soon as someone speaks.
+
+**Voices**: German `de-DE-ConradNeural` and English `en-US-AndrewNeural` by default; he speaks in the language he heard. `/settings`, Voice has a list of voices per language and *Enter another voice* for any Azure voice name. Listen to all of them in the Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (filter by language, copy the name such as `de-DE-FlorianMultilingualNeural`). The full list of names: <https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts>.
+
+**Costs**: speech to text costs about $0.04 per audio hour at Groq, and every utterance is billed at least 10 seconds. Text to speech is billed per character by Azure (set your price in `config/prices.json`, `_voice`; the free F0 tier has 0.5 million characters per month). Both count into the daily budget per server. In *always on* mode **everything said in the channel is transcribed**, which costs more than wake-word mode, where only the transcription runs until someone says "Claudius". Sounds shorter than 0.4 s are dropped and cost nothing.
+
+**Check it**: `npm run smoke` speaks one sentence with Azure and sends it through Groq when the voice keys are set. The live part (Discord voice with DAVE encryption) is checked by joining a channel and talking to him.
 
 ## Privacy
 
@@ -130,6 +147,7 @@ You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find
 - Admins of a server can view and delete the memory of members of that server; the owner can for everyone. `/optin` says so. Bans by a server admin apply to that server, bans by the owner everywhere.
 - Facts are only ever recalled for the user they belong to. The memory model is told to store facts about the speaker only, never about other people.
 - A short **group note** per server stores shared things such as running jokes. It is kept per contributing user, so `/forget` removes that user's part.
+- **Voice**: audio is never stored, not even briefly on disk; it is held in memory until it is transcribed. Everyone in the voice channel is transcribed and may be answered. Only the conversations of opted-in users with Claudius are stored, as in text. When Claudius joins, he says in the text channel that he is listening (switch this off in `/settings`, Voice).
 - `/summary` sends the channel's recent messages to your LLM provider when someone asks for it. Nothing from it is stored.
 - The owner can switch direct messages off for the whole bot in `/settings`, Permissions. Claudius then ignores DMs; `/optin`, `/profile`, `/forget` and `/help` keep working there.
 - Messages go to the LLM provider you configure. Choose one you trust.
@@ -151,7 +169,8 @@ src/
   prompt.ts         system prompt, mirroring, hard limits
   llm/              OpenAI-compatible, Anthropic and fake providers, cost tracking, daily limit
   embeddings.ts     local multilingual-e5-small (default) or API embeddings
-  tools/            web search, YouTube, timers/reminders/stopwatch, dice
+  tools/            web search, YouTube, timers/reminders/stopwatch, dice, join/leave voice
+  voice/            voice sessions: utterances, wake word and gate, Groq STT, Azure TTS, Discord audio
   commands/         slash command definitions, handlers, /settings UI
   settings.ts       per-server settings with defaults (config/defaults.json)
 ```
@@ -160,7 +179,7 @@ Memory search compares meaning-vectors ("embeddings") of facts. Only the speakin
 
 ## Limits
 
-- Text only for now. Voice comes in Phase 2.
+- Voice: one channel per server at a time. A reply starts after the speaker pauses for 0.8 s, so expect one or two seconds before he talks.
 - No music or video playback.
 - The YouTube API allows 100 searches per day. Tavily's free tier covers 1000 searches per month.
 - One process, one SQLite file. Plenty for a group of friends up to a few hundred users.
