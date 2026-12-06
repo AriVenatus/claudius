@@ -69,6 +69,8 @@ interface Pending {
   context: string[];
   /** When the utterance ended, to log how long the reply took. */
   heardAt: number;
+  /** When speech-to-text was done. */
+  transcribedAt: number;
 }
 
 const DE_WORDS = /[äöüß]|\b(der|die|das|und|ist|nicht|ich|du|wir|ein|eine|mit|auf|für|auch|noch|schon|was|wie)\b/gi;
@@ -129,6 +131,7 @@ export class VoiceSession {
       this.bargeTimers.delete(userId);
       if (this.io.playing && !this.closed) {
         this.interrupted = true;
+        console.log(`voice: ${userId} talked over Claudius for ${BARGE_IN_MS} ms, playback stopped`);
         this.io.stop();
       }
     }, BARGE_IN_MS);
@@ -173,6 +176,7 @@ export class VoiceSession {
       if (e instanceof ConfigError) return this.configProblem(e);
       throw e;
     }
+    const transcribedAt = Date.now();
     this.env.llm.book({ guildId: this.guildId, userId, purpose: 'stt' }, this.env.stt.model, sttCost(sec), sec);
     if (!heard.text) return;
     this.transcript.push({ name: userName, text: heard.text });
@@ -185,7 +189,7 @@ export class VoiceSession {
     if (text === null) return;
     // a newer request replaces one that is still waiting, so he never answers a stale question
     const context = this.transcript.slice(0, -1).map((l) => `${l.name}: ${l.text}`);
-    this.pending = { userId, userName, text, language: heard.language, context, heardAt };
+    this.pending = { userId, userName, text, language: heard.language, context, heardAt, transcribedAt };
     if (!this.responding) await this.drain();
   }
 
@@ -232,6 +236,7 @@ export class VoiceSession {
       { userId: p.userId, userName: p.userName, guildId: this.guildId, channelId: this.textChannelId, text: p.text, voice: true, context: p.context },
       { voice: this.env.control?.(p.userId) },
     );
+    const answeredAt = Date.now();
     this.sinceSpoke = 0;
     const links = /https?:\/\//.test(r.text);
     if (links || r.videos.length) await this.env.post(links ? r.text : null, r.videos);
@@ -248,7 +253,10 @@ export class VoiceSession {
       if (this.closed) return;
       const restAudio = rest ? this.synthesize(rest, voice, lang, p.userId) : null;
       restAudio?.catch(() => {}); // handled below, after the first part played
-      console.log(`voice reply ${Date.now() - p.heardAt} ms after the speaker stopped (${said.length} chars)`);
+      const now = Date.now();
+      console.log(
+        `voice reply ${now - p.heardAt} ms after the speaker stopped: listen ${p.transcribedAt - p.heardAt}, think ${answeredAt - p.transcribedAt}, voice ${now - answeredAt} (${said.length} chars, first part ${first.length})`,
+      );
       await this.io.play(firstAudio);
       if (restAudio && !this.interrupted && !this.closed) {
         const audio = await restAudio;
