@@ -40,7 +40,7 @@ describe('settings store', () => {
 });
 
 describe('permissions', () => {
-  const s = { ...DEFAULTS, permissions: { adminRoleId: 'role-admin', allowedChannels: [] } };
+  const s = { ...DEFAULTS, permissions: { ...DEFAULTS.permissions, adminRoleId: 'role-admin', allowedChannels: [] } };
   it('owner, admin role and Manage Server are admins; others are not', () => {
     expect(isAdmin({ userId: 'own', roleIds: [], manageGuild: false }, s, 'own')).toBe(true);
     expect(isAdmin({ userId: 'x', roleIds: ['role-admin'], manageGuild: false }, s, 'own')).toBe(true);
@@ -52,7 +52,7 @@ describe('permissions', () => {
   it('mute and channel allowlist', () => {
     expect(chatAllowed({ ...DEFAULTS, mutedUntil: 2000 }, 'c', 1000)).toBe('muted');
     expect(chatAllowed({ ...DEFAULTS, mutedUntil: 500 }, 'c', 1000)).toBe('ok');
-    const only = { ...DEFAULTS, permissions: { adminRoleId: null, allowedChannels: ['c1'] } };
+    const only = { ...DEFAULTS, permissions: { ...DEFAULTS.permissions, adminRoleId: null, allowedChannels: ['c1'] } };
     expect(chatAllowed(only, 'c2')).toBe('channel');
     expect(chatAllowed(only, 'c1')).toBe('ok');
   });

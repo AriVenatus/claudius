@@ -24,6 +24,7 @@ export interface PromptInput {
   now: Date;
   timezone: string;
   voice?: boolean;
+  emojis?: string[];
 }
 
 export function mirrorInstruction(p: Profile): string {
@@ -58,6 +59,10 @@ export function buildSystemPrompt(i: PromptInput): string {
   }
   if (i.groupNote) sections.push(`Server group notes (shared, general):\n${i.groupNote}`);
   sections.push('Use tools when they help: web search, YouTube search, timers, reminders, stopwatch, dice, joining or leaving a voice channel. Never invent search results.');
+  if (!i.voice) {
+    sections.push('In text chat, emojis and the occasional GIF (send_gif) or emoji reaction (react) are welcome when they fit; prefer a written reply, with a reaction on top when it adds something.');
+    if (i.emojis?.length) sections.push(`This server's own emojis (write them exactly like this): ${i.emojis.slice(0, 40).join(' ')}`);
+  }
   // Last, so nothing written by users, admins or the memory model can come after it.
   sections.push(HARD_LIMITS);
   return sections.join('\n\n');

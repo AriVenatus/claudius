@@ -13,7 +13,7 @@ import { ChannelType, PermissionFlagsBits, type Guild, type VoiceBasedChannel } 
 import prism from 'prism-media';
 import { videoEmbeds } from '../commands/handlers.js';
 import { monoToStereo, monoToStereoStream, RATE } from './audio.js';
-import type { MemberRef } from '../tools/messenger.js';
+import type { ChannelRef, MemberRef } from '../tools/messenger.js';
 import type { GuildPort } from './manager.js';
 import type { VoiceSession } from './session.js';
 
@@ -22,6 +22,16 @@ const SILENCE_MS = 600;
 /** Human members and the names people call them by, for pinging on request. */
 export const guildMembers = (guild: Guild): MemberRef[] =>
   [...guild.members.cache.values()].filter((m) => !m.user.bot).map((m) => ({ id: m.id, names: [m.displayName, m.user.username, m.user.globalName ?? ''].filter(Boolean) }));
+
+/** Text channels (and voice channel chats) a member can read and Claudius can write in. */
+export const textChannelsFor = (guild: Guild, userId: string): ChannelRef[] => {
+  const member = guild.members.cache.get(userId);
+  const me = guild.members.me;
+  if (!member || !me) return [];
+  return [...guild.channels.cache.values()]
+    .filter((c) => (c.type === ChannelType.GuildText || c.type === ChannelType.GuildVoice) && c.permissionsFor(member).has(PermissionFlagsBits.ViewChannel) && c.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]))
+    .map((c) => ({ id: c.id, name: c.name }));
+};
 
 const MAX_UTTERANCE_BYTES = 30 * RATE * 4; // 30 s of 48 kHz stereo s16le
 
@@ -113,6 +123,7 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
     },
 
     members: () => guildMembers(guild),
+    textChannels: (userId) => textChannelsFor(guild, userId),
     async send(channelId, text, videos, mentionUserId) {
       const ch = guild.channels.cache.get(channelId);
       if (!ch?.isSendable()) return;

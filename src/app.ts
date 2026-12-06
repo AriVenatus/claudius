@@ -13,7 +13,7 @@ export interface App {
   chat: Chat;
   timers: Timers;
   ownerId?: string;
-  keys: { tavily?: string; youtube?: string };
+  keys: { tavily?: string; youtube?: string; giphy?: string };
   /** Owner-only, global: switch between the local and API embedder and re-index. Returns re-indexed count. */
   switchEmbedder(choice: 'local' | 'api'): Promise<number>;
   embedderChoice(): 'local' | 'api';

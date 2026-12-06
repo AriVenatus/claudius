@@ -42,7 +42,7 @@ const memory = new Memory(db, makeEmbedder(choice));
 
 let client: Client | undefined;
 const timers = new Timers(db, (tm) => (client ? notifyTimer(client, app, tm) : undefined));
-const keys = { tavily: env.TAVILY_API_KEY || undefined, youtube: env.YOUTUBE_API_KEY || undefined };
+const keys = { tavily: env.TAVILY_API_KEY || undefined, youtube: env.YOUTUBE_API_KEY || undefined, giphy: env.GIPHY_API_KEY || undefined };
 
 const chat = new Chat(db, llm, memory, timers, keys, (guildId) => {
   const members = client?.guilds.cache.get(guildId)?.members.cache;

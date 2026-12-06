@@ -46,3 +46,12 @@ export async function youtubeSearch(apiKey: string, query: string, max = 3, f: F
 function decodeEntities(s: string): string {
   return s.replace(/&(amp|quot|#39|lt|gt);/g, (_, e) => ({ amp: '&', quot: '"', '#39': "'", lt: '<', gt: '>' })[e as 'amp']!);
 }
+
+/** GIPHY search: page links of the top GIFs (Discord shows them animated). https://developers.giphy.com/docs/api/endpoint#search */
+export async function giphySearch(apiKey: string, query: string, lang: string, f: Fetch = fetch): Promise<string[]> {
+  const url = `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(query)}&limit=8&rating=pg-13&lang=${lang}`;
+  const res = await f(url, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`giphy ${res.status}`);
+  const data = (await res.json()) as { data?: { url: string }[] };
+  return (data.data ?? []).map((g) => g.url);
+}

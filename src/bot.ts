@@ -9,7 +9,7 @@ import { chatAllowed } from './permissions.js';
 import { syncProfile } from './profile.js';
 import type { VoiceControl } from './tools/index.js';
 import { makeMessenger, type Messenger } from './tools/messenger.js';
-import { guildMembers, guildPort } from './voice/discord.js';
+import { guildMembers, guildPort, textChannelsFor } from './voice/discord.js';
 import type { JoinResult } from './voice/manager.js';
 import { dmEnabled, getSettings } from './settings.js';
 import type { TimerRow } from './tools/timers.js';
@@ -68,14 +68,18 @@ export async function onMessage(msg: Message, app: App, botId: string): Promise<
         guildId: msg.guildId,
         channelId: msg.channelId,
         text,
+        emojis: msg.guild ? [...msg.guild.emojis.cache.values()].filter((e) => e.available).map((e) => e.toString()) : [],
       },
       {
         voice: msg.guild ? voiceControl(app, msg.guild, msg.author.id, msg.channelId) : undefined,
         messenger: msg.guild ? channelMessenger(app, msg.guild, msg.author.id, msg.channelId) : undefined,
+        react: async (emoji) => void (await msg.react(emoji)),
       },
     );
-    await msg.reply({ content: r.text.slice(0, 2000), allowedMentions: { repliedUser: false } });
+    // empty text: he only reacted with an emoji
+    if (r.text) await msg.reply({ content: r.text.slice(0, 2000), allowedMentions: { repliedUser: false } });
     if (r.videos.length && 'send' in msg.channel) await msg.channel.send({ embeds: videoEmbeds(r.videos) });
+    for (const gif of r.gifs) if ('send' in msg.channel) await msg.channel.send({ content: gif, allowedMentions: { parse: [] } });
   } catch (e) {
     if (e instanceof CostLimitError) await msg.reply(t(s.language, 'err.cost')).catch(() => {});
     else if (e instanceof ConfigError) {
@@ -187,8 +191,11 @@ function channelMessenger(app: App, guild: Guild, requesterId: string, channelId
     requesterId,
     banned: app.memory.isBanned(requesterId, guild.id),
     members: () => guildMembers(guild),
-    post: async (text, mention) => {
-      const ch = guild.channels.cache.get(channelId);
+    channels: () => textChannelsFor(guild, requesterId),
+    defaultChannelId: getSettings(app.db, guild.id).permissions.messageChannelId,
+    currentChannelId: channelId,
+    post: async (target, text, mention) => {
+      const ch = guild.channels.cache.get(target);
       if (ch?.isSendable()) await ch.send({ content: text, allowedMentions: { parse: [], users: [mention] } });
     },
   });

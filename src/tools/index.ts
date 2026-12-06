@@ -2,7 +2,7 @@ import type { ToolDef } from '../llm/types.js';
 import type { GuildSettings } from '../settings.js';
 import type { Messenger } from './messenger.js';
 import { formatMs, parseWhen, type Timers } from './timers.js';
-import { tavilySearch, youtubeSearch, type VideoResult } from './web.js';
+import { giphySearch, tavilySearch, youtubeSearch, type VideoResult } from './web.js';
 
 export interface ToolCtx {
   userId: string;
@@ -10,9 +10,13 @@ export interface ToolCtx {
   channelId: string;
   settings: GuildSettings;
   timers: Timers;
-  keys: { tavily?: string; youtube?: string };
+  keys: { tavily?: string; youtube?: string; giphy?: string };
   /** Videos found during this turn; the bot posts them as embeds after the reply. */
   videos: VideoResult[];
+  /** GIF links chosen during this turn; posted after the reply. */
+  gifs: string[];
+  /** Reacts to the message being answered (text chat only). */
+  react?: (emoji: string) => Promise<string>;
   fetch?: typeof fetch;
   now?: number;
   /** Joining and leaving voice channels; only present when the turn came from a server text channel. */
@@ -135,13 +139,35 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'send_gif',
+    feature: 'gifs',
+    description: 'Post a fitting GIF after your reply, when a GIF makes the moment funnier (a reaction, a joke, a celebration). Not for every message. Search in English for better results.',
+    parameters: obj({ query: str('what the GIF should show, e.g. "facepalm", "mic drop"') }, ['query']),
+    async run({ query }, ctx) {
+      if (!ctx.keys.giphy) return 'GIFs are not configured (GIPHY_API_KEY missing).';
+      const found = await giphySearch(ctx.keys.giphy, String(query), ctx.settings.language, ctx.fetch);
+      if (!found.length) return 'No GIF found.';
+      ctx.gifs.push(found[Math.floor(Math.random() * Math.min(found.length, 5))]);
+      return 'GIF will be posted after your reply.';
+    },
+  },
+  {
+    name: 'react',
+    description: "React to the user's message with one emoji (unicode, or a server emoji like <:name:id>). Usually still write a reply too; leave the reply empty only when the reaction says everything.",
+    parameters: obj({ emoji: str('one emoji') }, ['emoji']),
+    async run({ emoji }, ctx) {
+      if (!ctx.react) return 'Reactions only work on text messages.';
+      return ctx.react(String(emoji));
+    },
+  },
+  {
     name: 'message_user',
     feature: 'messageUser',
     description: 'Post a short message that pings one server member, when someone asks you to tell or write something to a person ("schreib Ben, dass er online kommen soll"). Write the message as the content to deliver, addressed to that person; do not say who asked.',
-    parameters: obj({ user: str('the name of the member to ping'), text: str('the message for them, short') }, ['user', 'text']),
-    async run({ user, text }, ctx) {
+    parameters: obj({ user: str('the name of the member to ping'), text: str('the message for them, short'), channel: str('a text channel name, only if the request names one') }, ['user', 'text']),
+    async run({ user, text, channel }, ctx) {
       if (!ctx.messenger) return 'Messaging members only works on a server.';
-      return ctx.messenger.send(String(user), String(text));
+      return ctx.messenger.send(String(user), String(text), channel ? String(channel) : undefined);
     },
   },
   {

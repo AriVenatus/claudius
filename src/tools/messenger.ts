@@ -5,8 +5,14 @@ export interface MemberRef {
 }
 
 export interface Messenger {
-  /** user: a name as spoken or typed. Returns what happened, in plain English for the model. */
-  send(user: string, text: string): Promise<string>;
+  /** user: a name as spoken or typed; channel: a text channel name, or none for the default. Returns what happened, for the model. */
+  send(user: string, text: string, channel?: string): Promise<string>;
+}
+
+/** A text channel the requester can see and Claudius can write in. */
+export interface ChannelRef {
+  id: string;
+  name: string;
 }
 
 export const MESSAGES_PER_HOUR = 5;
@@ -36,12 +42,26 @@ export function makeMessenger(o: {
   requesterId: string;
   banned: boolean;
   members: () => MemberRef[];
-  post: (text: string, mentionUserId: string) => Promise<void>;
+  /** Text channels the requester can see and Claudius can write in. */
+  channels: () => ChannelRef[];
+  /** The server's default channel for these messages (/settings), if set. */
+  defaultChannelId: string | null;
+  /** Where the request came from: the voice channel's chat or the text channel. */
+  currentChannelId: string;
+  post: (channelId: string, text: string, mentionUserId: string) => Promise<void>;
   now?: () => number;
 }): Messenger {
   return {
-    async send(user, text) {
+    async send(user, text, channel) {
       if (o.banned) return 'Not allowed for this user.';
+      const visible = o.channels();
+      let channelId = o.defaultChannelId && visible.some((c) => c.id === o.defaultChannelId) ? o.defaultChannelId : o.currentChannelId;
+      if (channel) {
+        const q = norm(channel.replace(/^#/, ''));
+        const named = visible.find((c) => norm(c.name) === q) ?? (q.length >= 3 ? visible.find((c) => norm(c.name).includes(q)) : undefined);
+        if (!named) return `No text channel called "${channel}" that this user can see.`;
+        channelId = named.id;
+      }
       const hit = findMember(o.members(), user);
       if (!hit) return `No server member called "${user}".`;
       if (Array.isArray(hit)) return `Several members match "${user}": ${hit.map((m) => m.names[0]).join(', ')}. Ask which one.`;
@@ -52,10 +72,10 @@ export function makeMessenger(o: {
       // no mass pings and no extra mentions smuggled into the text
       const body = text.replace(/@(everyone|here)/gi, '$1').replace(/<@[!&]?\d+>/g, '').trim().slice(0, 300);
       if (!body) return 'The message is empty.';
-      await o.post(`<@${hit.id}> ${body}`, hit.id);
+      await o.post(channelId, `<@${hit.id}> ${body}`, hit.id);
       sentBy.set(key, [...recent, now]);
       console.log(`message_user: ${o.requesterId} -> ${hit.id} in guild ${o.guildId}`);
-      return `Sent to ${hit.names[0]}.`;
+      return `Sent to ${hit.names[0]} in <#${channelId}>.`;
     },
   };
 }

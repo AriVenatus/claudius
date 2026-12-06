@@ -15,6 +15,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 | **Chat** | Answers when you @mention it, reply to it, or DM it (the owner can switch DMs off). German and English. |
 | **Memory per user** | After `/optin`: facts, a style profile and short summaries of past chats, recalled by meaning. |
 | **Mirroring** | Cheeky with cheeky people, polite with polite ones. Fixed hard limits (below) always apply. |
+| **GIFs & emojis** | Posts a fitting GIF (GIPHY) or reacts with an emoji when it fits, including your server's own emojis. He still prefers a written reply. |
 | **Research** | Web search (Tavily) and YouTube search: link, title and thumbnail posted to the chat. No playback. |
 | **Time** | Several named timers, a stopwatch and reminders. They survive restarts. |
 | **Fun** | `/roastme`, `/quiz` with scores, `/poll` (also from a plain sentence), dice, coin, random pick, `/summary`, question of the day. |
@@ -44,6 +45,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
    | Embed Links | /help, /profile, /settings, YouTube previews |
    | Read Message History | replying to messages, /summary |
    | Send Polls | /poll |
+   | Add Reactions | reacting to messages with an emoji |
    | Connect | joining voice channels |
    | Speak | talking in voice channels |
 
@@ -137,7 +139,7 @@ Prefix a model with `anthropic:` (for example `anthropic:claude-haiku-4-5`) to u
 | `/stats` | Admin: usage and cost. |
 | `/admin mute\|unmute\|ban\|unban` | Admin moderation. |
 
-You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find me a lofi video"*, *"remind me at 18:00 to take out the trash"*, *"tell Ben to come online"* (pings Ben with that message; in voice it goes to the voice channel's chat).
+You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find me a lofi video"*, *"remind me at 18:00 to take out the trash"*, *"tell Ben to come online"* (pings Ben with that message, in the channel you name, else the default channel from `/settings`, Permissions, else where you asked).
 
 ## Voice
 

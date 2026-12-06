@@ -144,7 +144,7 @@ describe('tools run directly', () => {
     const { runTool } = await import('../src/tools/index.js');
     const { app } = makeApp();
     const { getSettings } = await import('../src/settings.js');
-    const ctx = (now: number) => ({ userId: 'u', guildId: 'g1', channelId: 'c', settings: getSettings(app.db, 'g1'), timers: app.timers, keys: {}, videos: [], now });
+    const ctx = (now: number) => ({ userId: 'u', guildId: 'g1', channelId: 'c', settings: getSettings(app.db, 'g1'), timers: app.timers, keys: {}, videos: [], gifs: [], now });
     expect(await runTool('stopwatch', { action: 'status' }, ctx(0))).toBe('No stopwatch running.');
     expect(await runTool('stopwatch', { action: 'start' }, ctx(1000))).toBe('Stopwatch started.');
     expect(await runTool('stopwatch', { action: 'start' }, ctx(2000))).toBe('Stopwatch is already running.');
@@ -162,7 +162,7 @@ describe('tools run directly', () => {
     const { app } = makeApp();
     const seen: string[] = [];
     const f = (async (u: URL) => { seen.push(u.searchParams.get('maxResults')!); return new Response('{"items":[]}'); }) as any;
-    const ctx = { userId: 'u', guildId: 'g1', channelId: 'c', settings: getSettings(app.db, 'g1'), timers: app.timers, keys: { youtube: 'k' }, videos: [], fetch: f };
+    const ctx = { userId: 'u', guildId: 'g1', channelId: 'c', settings: getSettings(app.db, 'g1'), timers: app.timers, keys: { youtube: 'k' }, videos: [], gifs: [], fetch: f };
     for (const count of [0, 3, 9, undefined]) await runTool('youtube_search', { query: 'x', count }, ctx);
     expect(seen).toEqual(['3', '3', '5', '3']);
   });
@@ -242,5 +242,49 @@ describe('round-3 review fixes', () => {
     await expect(call(fail(400, 'The model `x` does not exist'))).rejects.toBeInstanceOf(ConfigError);
     await expect(call(fail(401, 'bad key'))).rejects.toThrow(/LLM_API_KEY/);
     await expect(call(fail(500, 'boom'))).rejects.not.toBeInstanceOf(ConfigError);
+  });
+});
+
+describe('GIFs, reactions and server emojis', () => {
+  it('send_gif posts one of the top GIPHY results after the reply; without a key it says so', async () => {
+    const { app, fake } = makeApp({ keys: { giphy: 'k' } });
+    let asked = '';
+    const f = (async (url: string) => {
+      asked = url;
+      return new Response(JSON.stringify({ data: [{ url: 'https://giphy.com/gifs/facepalm-1' }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    fake.push({ toolCalls: [{ id: 't1', name: 'send_gif', args: { query: 'facepalm' } }] });
+    fake.push('Ernsthaft?');
+    const r = await app.chat.handle(msg('u', 'ich hab mein Passwort auf nen Post-it geschrieben'), { fetch: f });
+    expect(r.text).toBe('Ernsthaft?');
+    expect(r.gifs).toEqual(['https://giphy.com/gifs/facepalm-1']);
+    expect(asked).toMatch(/api\.giphy\.com\/v1\/gifs\/search\?api_key=k&q=facepalm&limit=8&rating=pg-13/);
+    const noKey = makeApp();
+    noKey.fake.push({ toolCalls: [{ id: 't1', name: 'send_gif', args: { query: 'x' } }] });
+    noKey.fake.push((req) => String(req.messages.at(-1)?.content));
+    expect((await noKey.app.chat.handle(msg('u', 'gif bitte'))).text).toMatch(/GIPHY_API_KEY missing/);
+  });
+
+  it('react adds an emoji; the written reply stays, and only a pure reaction sends no text', async () => {
+    const { app, fake } = makeApp();
+    const reactions: string[] = [];
+    const react = async (e: string) => void reactions.push(e);
+    fake.push({ toolCalls: [{ id: 't1', name: 'react', args: { emoji: '😂' } }] });
+    fake.push('Der war gut.');
+    expect((await app.chat.handle(msg('u', 'Witz'), { react })).text).toBe('Der war gut.');
+    fake.push({ toolCalls: [{ id: 't2', name: 'react', args: { emoji: '👍' } }] });
+    fake.push('');
+    expect((await app.chat.handle(msg('u', 'ok danke'), { react })).text).toBe('');
+    expect(reactions).toEqual(['😂', '👍']);
+    fake.push('');
+    expect((await app.chat.handle(msg('u', 'hm'))).text).toBe('…'); // no reaction: never an empty message
+  });
+
+  it('server emojis are offered in text chat, not in voice', async () => {
+    const { app, fake } = makeApp();
+    await app.chat.handle({ ...msg('u', 'hi'), emojis: ['<:pog:123>'] });
+    expect(String(fake.calls.at(-1)!.messages[0].content)).toContain("This server's own emojis (write them exactly like this): <:pog:123>");
+    await app.chat.handle({ ...msg('u', 'hi'), emojis: ['<:pog:123>'], voice: true });
+    expect(String(fake.calls.at(-1)!.messages[0].content)).not.toContain('<:pog:123>');
   });
 });

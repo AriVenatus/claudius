@@ -237,6 +237,7 @@ export class VoiceSession {
     this.sinceSpoke = 0;
     const links = /https?:\/\//.test(r.text);
     if (links || r.videos.length) await this.env.post(links ? r.text : null, r.videos);
+    for (const gif of r.gifs) await this.env.post(gif, []);
     const said = speakable(r.text);
     if (!said || this.closed) return;
     const s = this.settings();

@@ -75,6 +75,7 @@ function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; h
     voiceChannelOf: () => (o.askerIn === undefined ? 'v1' : o.askerIn),
     humansIn: () => state.humans,
     members: () => [{ id: 'ben1', names: ['Ben', 'benni_99'] }, { id: 'bea', names: ['Bea'] }, { id: 'u', names: ['Ari'] }],
+    textChannels: () => [{ id: 'c-allg', name: 'allgemein' }, { id: 'c-zock', name: '🎮 zocken' }, { id: 'v1', name: 'Lounge' }],
     async connect(channelId) {
       state.connects.push(channelId);
       return io;
@@ -761,12 +762,12 @@ describe('message_user: "Claudius, schreib Ben ..."', () => {
     let now = 1_000_000;
     const posted: string[] = [];
     const m = (banned = false, requesterId = 'spammer') =>
-      makeMessenger({ guildId: 'gx', requesterId, banned, members: () => [{ id: 'ben', names: ['Ben'] }], post: async (t) => void posted.push(t), now: () => now });
-    for (let n = 0; n < MESSAGES_PER_HOUR; n++) expect(await m().send('Ben', `hi ${n}`)).toBe('Sent to Ben.');
+      makeMessenger({ guildId: 'gx', requesterId, banned, members: () => [{ id: 'ben', names: ['Ben'] }], channels: () => [], defaultChannelId: null, currentChannelId: 'here', post: async (_c, t) => void posted.push(t), now: () => now });
+    for (let n = 0; n < MESSAGES_PER_HOUR; n++) expect(await m().send('Ben', `hi ${n}`)).toBe('Sent to Ben in <#here>.');
     expect(await m().send('Ben', 'one more')).toMatch(/Limit reached/);
-    expect(await m(false, 'someone-else').send('Ben', 'hi')).toBe('Sent to Ben.');
+    expect(await m(false, 'someone-else').send('Ben', 'hi')).toBe('Sent to Ben in <#here>.');
     now += 3_600_000;
-    expect(await m().send('Ben', 'next hour')).toBe('Sent to Ben.');
+    expect(await m().send('Ben', 'next hour')).toBe('Sent to Ben in <#here>.');
     expect(await m(true, 'banned').send('Ben', 'hi')).toBe('Not allowed for this user.');
     expect(posted).toHaveLength(MESSAGES_PER_HOUR + 2);
     const { enabledTools } = await import('../src/tools/index.js');
@@ -775,5 +776,25 @@ describe('message_user: "Claudius, schreib Ben ..."', () => {
     expect(enabledTools(getSettings(db, 'g1')).map((t) => t.name)).toContain('message_user');
     setSetting(db, 'g1', 'features.messageUser', false);
     expect(enabledTools(getSettings(db, 'g1')).map((t) => t.name)).not.toContain('message_user');
+  });
+});
+
+describe('message_user channels', () => {
+  it('a named channel wins, else the default from /settings, else where the request came from', async () => {
+    const v = await joined();
+    const say = async (args: Record<string, unknown>) => {
+      v.stt.say('Claudius, schreib Ben was');
+      v.fake.push({ toolCalls: [{ id: 't', name: 'message_user', args }] });
+      v.fake.push('ok');
+      await v.session.utterance('u', 'Ari', speech());
+      return v.sentTo.at(-1);
+    };
+    expect(await say({ user: 'Ben', text: 'hi' })).toBe('v1'); // voice chat
+    setSetting(v.db, 'g1', 'permissions.messageChannelId', 'c-allg');
+    expect(await say({ user: 'Ben', text: 'hi' })).toBe('c-allg');
+    expect(await say({ user: 'Ben', text: 'hi', channel: '#zocken' })).toBe('c-zock');
+    const before = v.sent.length;
+    await say({ user: 'Ben', text: 'hi', channel: 'geheim' }); // not visible to the asker
+    expect(v.sent.length).toBe(before + 0);
   });
 });

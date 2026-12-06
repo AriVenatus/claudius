@@ -1,6 +1,6 @@
 import { t } from '../i18n.js';
 import { getSettings } from '../settings.js';
-import { makeMessenger, type MemberRef } from '../tools/messenger.js';
+import { makeMessenger, type ChannelRef, type MemberRef } from '../tools/messenger.js';
 import type { VideoResult } from '../tools/web.js';
 import { VoiceSession, type VoiceEnv, type VoiceIO } from './session.js';
 
@@ -30,6 +30,8 @@ export interface GuildPort {
   send(channelId: string, text: string | null, videos: VideoResult[], mentionUserId?: string): Promise<void>;
   /** Human members with the names people call them by. */
   members(): MemberRef[];
+  /** Text channels a member can see and Claudius can write in. */
+  textChannels(userId: string): ChannelRef[];
 }
 
 export type JoinResult = { ok: true; channel: string } | { ok: false; reason: 'no_keys' | 'not_in_voice' | 'not_found' | 'no_access' | 'not_joinable' | 'feature_off' };
@@ -131,7 +133,10 @@ export class VoiceManager {
             requesterId: userId,
             banned: this.env.memory.isBanned(userId, port.id),
             members: () => port.members(),
-            post: (text, mention) => port.send(session!.channelId, text, [], mention),
+            channels: () => port.textChannels(userId),
+            defaultChannelId: getSettings(this.env.db, port.id).permissions.messageChannelId,
+            currentChannelId: session!.channelId,
+            post: (channelId, text, mention) => port.send(channelId, text, [], mention),
           }),
       },
       port.id,

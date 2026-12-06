@@ -188,5 +188,8 @@
   "voice.err.config": "⚠️ Voice-Einrichtung hakt ({detail}). Ein Admin muss die Schlüssel in der .env prüfen.",
   "voice.announce.always": " Ich melde mich auch ungefragt.",
   "set.voice.unknown": "Azure kennt {voice} in deiner Region nicht. Ähnliche: {near}",
-  "feat.messageUser": "User anschreiben (auf Zuruf)"
+  "feat.messageUser": "User anschreiben (auf Zuruf)",
+  "set.perm.msgChannel": "Standard-Channel für Nachrichten auf Zuruf",
+  "set.perm.msgChannel.current": "der Channel, aus dem die Bitte kommt",
+  "feat.gifs": "GIFs (GIPHY)"
 }

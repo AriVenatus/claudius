@@ -188,5 +188,8 @@
   "voice.err.config": "⚠️ Voice setup problem ({detail}). An admin needs to check the keys in .env.",
   "voice.announce.always": " I also chime in on my own.",
   "set.voice.unknown": "Azure does not know {voice} in your region. Similar: {near}",
-  "feat.messageUser": "Message members (on request)"
+  "feat.messageUser": "Message members (on request)",
+  "set.perm.msgChannel": "Default channel for messages on request",
+  "set.perm.msgChannel.current": "the channel the request came from",
+  "feat.gifs": "GIFs (GIPHY)"
 }

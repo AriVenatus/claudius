@@ -112,6 +112,7 @@ export async function demoScenes(app: App & { fake: FakeLLM }): Promise<Scene[]>
     voiceChannelOf: () => 'v1',
     humansIn: () => 2,
     members: () => [{ id: 'ben', names: ['Ben'] }],
+    textChannels: () => [{ id: 'c1', name: 'allgemein' }],
     connect: async () => ({ playing: false, play: async () => {}, stop() {}, destroy() {} }),
     send: async (_c, text) => void (text && posted.push(text)),
   };

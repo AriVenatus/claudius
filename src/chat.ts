@@ -19,11 +19,15 @@ export interface Incoming {
   voice?: boolean;
   /** What was just said around this turn (voice channel lines). Sent to the model, never stored. */
   context?: string[];
+  /** The server's own emojis as <:name:id>, so he can use them in text and reactions. */
+  emojis?: string[];
 }
 
 export interface Reply {
+  /** Empty when Claudius only reacted with an emoji. */
   text: string;
   videos: VideoResult[];
+  gifs: string[];
 }
 
 interface Line {
@@ -49,7 +53,7 @@ export class Chat {
     private llm: Router,
     private memory: Memory,
     private timers: Timers,
-    private keys: { tavily?: string; youtube?: string },
+    private keys: { tavily?: string; youtube?: string; giphy?: string },
     /** Display and user names of a server's members, to keep notes about individuals out of the group note. */
     private memberNames: (guildId: string) => string[] = () => [],
   ) {}
@@ -77,7 +81,7 @@ export class Chat {
     for (const [k, l] of this.recent) this.recent.set(k, l.filter((x) => x.userId !== userId));
   }
 
-  async handle(m: Incoming, opts: { fetch?: typeof fetch; now?: number; voice?: VoiceControl; messenger?: Messenger } = {}): Promise<Reply> {
+  async handle(m: Incoming, opts: { fetch?: typeof fetch; now?: number; voice?: VoiceControl; messenger?: Messenger; react?: (emoji: string) => Promise<void> } = {}): Promise<Reply> {
     const s = getSettings(this.db, m.guildId);
     const optedIn = this.memory.isOptedIn(m.userId);
     const profile: Profile = optedIn ? this.memory.getProfile(m.userId) : {};
@@ -96,6 +100,7 @@ export class Chat {
       now: new Date(opts.now ?? Date.now()),
       timezone: s.timezone,
       voice: m.voice,
+      emojis: m.emojis,
     });
 
     const history: ChatMessage[] = (this.recent.get(m.channelId) ?? []).map((l) =>
@@ -104,7 +109,9 @@ export class Chat {
     const around: ChatMessage[] = m.context?.length ? [{ role: 'user', content: `(Said just before in the voice channel, not to you:)\n${m.context.join('\n')}` }] : [];
     const messages: ChatMessage[] = [{ role: 'system', content: system }, ...history, ...around, { role: 'user', content: `${m.userName}: ${m.text}` }];
 
-    const ctx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], fetch: opts.fetch, now: opts.now, voice: opts.voice, messenger: opts.messenger };
+    let reacted = false;
+    const ctx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], gifs: [] as string[], fetch: opts.fetch, now: opts.now, voice: opts.voice, messenger: opts.messenger,
+      react: opts.react ? async (emoji: string) => (await opts.react!(emoji), (reacted = true), 'Reacted.') : undefined };
     const tools = enabledTools(s).map(({ name, description, parameters }) => ({ name, description, parameters }));
     const cost = { guildId: m.guildId, userId: m.userId, purpose: 'chat', limitUsd: s.limits.dailyCostUsd };
 
@@ -129,7 +136,7 @@ export class Chat {
       if (this.memory.unprocessed(m.userId).filter((x) => x.role === 'user').length >= UPDATE_EVERY) void this.updateMemory(m.userId).catch(logUpdateError);
       else this.scheduleIdleFlush(m.userId);
     }
-    return { text: text || '…', videos: ctx.videos };
+    return { text: text || (reacted ? '' : '…'), videos: ctx.videos, gifs: ctx.gifs };
   }
 
   /**
