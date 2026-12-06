@@ -177,7 +177,13 @@ export const TOOLS: Tool[] = [
     parameters: obj({ channel: str('voice channel name; leave empty for the channel the asker is in') }, []),
     async run({ channel }, ctx) {
       if (!ctx.voice) return 'Voice is not available here (only on servers).';
-      return ctx.voice.join(channel ? String(channel) : null);
+      const result = await ctx.voice.join(channel ? String(channel) : null);
+      // a joined channel is confirmed by a 🎙️ reaction and the announcement in the voice chat, not by a chat reply
+      if (result.startsWith('Joined') && ctx.react) {
+        await ctx.react('🎙️').catch(() => {});
+        return `${result} A 🎙️ reaction already confirms it. Reply with nothing, unless the user also asked something else.`;
+      }
+      return result;
     },
   },
   {

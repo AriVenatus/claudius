@@ -798,3 +798,24 @@ describe('message_user channels', () => {
     expect(v.sent.length).toBe(before + 0);
   });
 });
+
+describe('joining from chat without a chat reply', () => {
+  it('"@Claudius komm zu mir" reacts with 🎙️ and sends no text', async () => {
+    const v = voiceApp();
+    const p = fakePort();
+    const reactions: string[] = [];
+    const control: VoiceControl = {
+      join: async (ch) => {
+        const r = await v.app.voice.join(p.port, 'u', 'text1', ch);
+        return r.ok ? `Joined voice channel "${r.channel}".` : `refused: ${r.reason}`;
+      },
+      leave: async () => 'left',
+    };
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'join_voice', args: {} }] });
+    v.fake.push((req) => (/Reply with nothing/.test(String(req.messages.at(-1)?.content)) ? '' : 'Bin unterwegs!'));
+    const r = await v.app.chat.handle({ userId: 'u', userName: 'Ari', guildId: 'g1', channelId: 'text1', text: 'komm zu mir' }, { voice: control, react: async (e) => void reactions.push(e) });
+    expect(reactions).toEqual(['🎙️']);
+    expect(r.text).toBe('');
+    expect(p.state.connects).toEqual(['v1']);
+  });
+});

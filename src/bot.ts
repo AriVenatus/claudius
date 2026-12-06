@@ -176,7 +176,7 @@ export function voiceControl(app: App, guild: Guild, askerId: string, textChanne
   return {
     async join(channel) {
       const r = await app.voice.join(guildPort(guild, () => app.voice.disconnected(guild.id)), askerId, textChannelId, channel);
-      return r.ok ? `Joined voice channel "${r.channel}". Say briefly that you are on your way.` : say[r.reason];
+      return r.ok ? `Joined voice channel "${r.channel}".` : say[r.reason];
     },
     async leave() {
       return app.voice.leave(guild.id) ? 'Left the voice channel.' : 'Claudius was not in a voice channel.';
