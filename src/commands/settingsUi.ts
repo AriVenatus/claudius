@@ -16,6 +16,7 @@ import {
 import { readFileSync } from 'node:fs';
 import type { App } from '../app.js';
 import { t, usd, type Lang } from '../i18n.js';
+import { spentToday, spentTotal } from '../llm/index.js';
 import { getSettings, setSetting, type FeatureKey, type GuildSettings } from '../settings.js';
 
 const CATS = ['ai', 'voice', 'persona', 'language', 'features', 'limits', 'permissions'] as const;
@@ -53,6 +54,9 @@ function catSelect(lang: Lang) {
       .addOptions(CATS.map((c) => ({ label: t(lang, `set.cat.${c}`), value: c }))),
   );
 }
+
+// a chat costs fractions of a cent: 2 digits would show $0.00 for days of use
+const cost = (n: number, lang: Lang) => usd(n, lang, n > 0 && n < 1 ? 4 : 2);
 
 export function categoryView(app: App, guildId: string | null, cat: Cat, lang: Lang, isOwner: boolean): View {
   const s = getSettings(app.db, guildId);
@@ -120,7 +124,10 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
       );
       break;
     case 'limits':
-      e.setDescription(t(lang, 'set.limits.desc', { limit: usd(s.limits.dailyCostUsd, lang) }));
+      e.setDescription(
+        `${t(lang, 'set.limits.desc', { limit: usd(s.limits.dailyCostUsd, lang) })}\n\n` +
+          t(lang, 'set.limits.spent', { today: cost(spentToday(app.db, guildId), lang), total: cost(spentTotal(app.db, guildId), lang) }),
+      );
       comps.push(row(btn('set:limits', t(lang, 'set.edit'), ButtonStyle.Primary), back));
       break;
     case 'permissions':

@@ -107,6 +107,7 @@
   "forget.fact": "Fakt #{id} gelöscht.",
   "forget.nofact": "Kein Fakt #{id} in diesem Profil gefunden.",
   "dice.sum": "Summe",
+  "set.limits.spent": "Kosten heute (UTC): **{today}**\nKosten insgesamt: **{total}**",
   "set.limits.short": "{limit} pro Tag",
   "err.config": "Ich bin noch nicht fertig eingerichtet. Ein Admin muss das beheben.",
   "profile.tone": "Ton",

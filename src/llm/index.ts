@@ -36,6 +36,10 @@ export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+export function spentTotal(db: DB, guildId: string | null): number {
+  return (db.prepare('SELECT COALESCE(SUM(cost_usd), 0) AS s FROM usage WHERE guild_id IS ?').get(guildId) as { s: number }).s;
+}
+
 export function spentToday(db: DB, guildId: string | null): number {
   return (
     db.prepare('SELECT COALESCE(SUM(cost_usd), 0) AS s FROM usage WHERE guild_id IS ? AND day = ?').get(guildId, today()) as {
