@@ -17,6 +17,8 @@ export interface ToolCtx {
   gifs: string[];
   /** Reacts to the message being answered (text chat only). */
   react?: (emoji: string) => Promise<string>;
+  /** Set when a reaction already confirmed what was asked (a voice join); a short reply is then dropped. */
+  confirmedByReaction?: boolean;
   fetch?: typeof fetch;
   now?: number;
   /** Joining and leaving voice channels; only present when the turn came from a server text channel. */
@@ -181,6 +183,7 @@ export const TOOLS: Tool[] = [
       // a joined channel is confirmed by a 🎙️ reaction and the announcement in the voice chat, not by a chat reply
       if (result.startsWith('Joined') && ctx.react) {
         await ctx.react('🎙️').catch(() => {});
+        ctx.confirmedByReaction = true;
         return `${result} A 🎙️ reaction already confirms it. Reply with nothing, unless the user also asked something else.`;
       }
       return result;

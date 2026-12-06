@@ -812,10 +812,22 @@ describe('joining from chat without a chat reply', () => {
       leave: async () => 'left',
     };
     v.fake.push({ toolCalls: [{ id: 't1', name: 'join_voice', args: {} }] });
-    v.fake.push((req) => (/Reply with nothing/.test(String(req.messages.at(-1)?.content)) ? '' : 'Bin unterwegs!'));
+    v.fake.push('Bin drin.'); // models still say it; the code drops the one-liner
     const r = await v.app.chat.handle({ userId: 'u', userName: 'Ari', guildId: 'g1', channelId: 'text1', text: 'komm zu mir' }, { voice: control, react: async (e) => void reactions.push(e) });
     expect(reactions).toEqual(['🎙️']);
     expect(r.text).toBe('');
     expect(p.state.connects).toEqual(['v1']);
+  });
+});
+
+describe('a join with another question keeps the answer', () => {
+  it('a longer reply after a join is sent', async () => {
+    const v = voiceApp();
+    const p = fakePort();
+    const control: VoiceControl = { join: async () => ((await v.app.voice.join(p.port, 'u', 't', null)).ok ? 'Joined voice channel "Lounge".' : 'no'), leave: async () => 'left' };
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'join_voice', args: {} }] });
+    v.fake.push('Bayern hat gestern 3:1 gegen Dortmund gewonnen, Kane mit zwei Toren.');
+    const r = await v.app.chat.handle({ userId: 'u', userName: 'Ari', guildId: 'g1', channelId: 't', text: 'komm zu mir und sag wer gewonnen hat' }, { voice: control, react: async () => {} });
+    expect(r.text).toBe('Bayern hat gestern 3:1 gegen Dortmund gewonnen, Kane mit zwei Toren.');
   });
 });

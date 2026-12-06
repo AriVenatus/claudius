@@ -4,7 +4,7 @@ import type { ChatMessage } from './llm/types.js';
 import { DM, type Memory, type Profile } from './memory.js';
 import { buildSystemPrompt } from './prompt.js';
 import { getSettings } from './settings.js';
-import { enabledTools, runTool, type VoiceControl } from './tools/index.js';
+import { enabledTools, runTool, type ToolCtx, type VoiceControl } from './tools/index.js';
 import type { Messenger } from './tools/messenger.js';
 import type { Timers } from './tools/timers.js';
 import type { VideoResult } from './tools/web.js';
@@ -110,7 +110,7 @@ export class Chat {
     const messages: ChatMessage[] = [{ role: 'system', content: system }, ...history, ...around, { role: 'user', content: `${m.userName}: ${m.text}` }];
 
     let reacted = false;
-    const ctx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], gifs: [] as string[], fetch: opts.fetch, now: opts.now, voice: opts.voice, messenger: opts.messenger,
+    const ctx: ToolCtx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], gifs: [] as string[], fetch: opts.fetch, now: opts.now, voice: opts.voice, messenger: opts.messenger,
       react: opts.react ? async (emoji: string) => (await opts.react!(emoji), (reacted = true), 'Reacted.') : undefined };
     const tools = enabledTools(s).map(({ name, description, parameters }) => ({ name, description, parameters }));
     const cost = { guildId: m.guildId, userId: m.userId, purpose: 'chat', limitUsd: s.limits.dailyCostUsd };
@@ -136,6 +136,9 @@ export class Chat {
       if (this.memory.unprocessed(m.userId).filter((x) => x.role === 'user').length >= UPDATE_EVERY) void this.updateMemory(m.userId).catch(logUpdateError);
       else this.scheduleIdleFlush(m.userId);
     }
+    // the model often still says "Bin drin." after a join the reaction already confirmed; drop such a one-liner,
+    // keep anything longer or a question (the user may have asked something else too)
+    if (ctx.confirmedByReaction && text.length <= 60 && !text.includes('?')) text = '';
     return { text: text || (reacted ? '' : '…'), videos: ctx.videos, gifs: ctx.gifs };
   }
 
