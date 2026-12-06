@@ -159,7 +159,7 @@
   "voice.joined": "On my way to **{channel}**.",
   "voice.left": "Left the voice channel.",
   "voice.notin": "I'm not in a voice channel right now.",
-  "voice.err.no_keys": "Voice isn't set up here yet: GROQ_API_KEY and AZURE_SPEECH_KEY/AZURE_SPEECH_REGION are missing in .env.",
+  "voice.err.no_keys": "Voice isn't set up here yet: GROQ_API_KEY, AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are missing in .env.",
   "voice.err.not_in_voice": "You're not in a voice channel. Join one first or name a channel.",
   "voice.err.not_found": "I can't find that voice channel.",
   "voice.err.no_access": "You can't join that channel yourself.",

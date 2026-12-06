@@ -8,7 +8,7 @@ import { FakeLLM } from '../src/llm/fake.js';
 import { Router } from '../src/llm/index.js';
 import { Memory } from '../src/memory.js';
 import { setSetting } from '../src/settings.js';
-import { VoiceManager } from '../src/voice/manager.js';
+import { VoiceManager, type GuildPort } from '../src/voice/manager.js';
 import { Timers } from '../src/tools/timers.js';
 
 export interface Scene {
@@ -95,6 +95,34 @@ export async function demoScenes(app: App & { fake: FakeLLM }): Promise<Scene[]>
   add('/einstellungen → Persönlichkeit', await run(app, { customId: 'set:cat', values: ['persona'], select: true, admin: true }));
   add('/stats   (admin)', await run(app, { command: 'stats', admin: true }));
   add('/einstellungen   (not an admin)', await run(app, { command: 'settings', user: 'pleb' }));
+
+  // Voice: real manager, session and texts; speech-to-text and text-to-speech are stand-ins, nothing is played.
+  const heard: string[] = [];
+  const said: string[] = [];
+  const voice = new VoiceManager({ db: app.db, llm: app.llm, chat: app.chat }, {
+    stt: { model: 'demo', transcribe: async () => ({ text: heard.shift() ?? '', language: 'de' as const }) },
+    tts: { model: 'demo', speak: async (text: string) => (said.push(text), Buffer.alloc(0)) },
+  });
+  const posted: string[] = [];
+  const port: GuildPort = {
+    id: 'g1',
+    voiceChannels: () => [{ id: 'v1', name: 'Zocken', askerCanJoin: true, botCanJoin: true }],
+    voiceChannelOf: () => 'v1',
+    humansIn: () => 2,
+    connect: async () => ({ playing: false, play: async () => {}, stop() {}, destroy() {} }),
+    send: async (_c, text) => void (text && posted.push(text)),
+  };
+  const joined = await voice.join(port, 'ari', 'c1', null);
+  add('@Claudius komm zu mir   (chat line; the AI calls join_voice)', { content: joined.ok ? t('de', 'voice.joined', { channel: joined.channel }) : '' });
+  add('(Claudius joins the voice channel)', { content: posted[0] });
+  heard.push('Claudius, wer hat gestern in Valorant gewonnen?');
+  app.fake.push('Du jedenfalls nicht, Ari. Drei Runden verloren, schon vergessen?');
+  await voice.session('g1')!.utterance('ari', 'Ari', Buffer.alloc(48000 * 4));
+  add('🎙️ Ari says: „Claudius, wer hat gestern in Valorant gewonnen?“   (voice; AI answer scripted)', { content: `🔊 Claudius sagt: „${said[0]}“` });
+  app.voice = voice;
+  add('/voice', await run(app, { command: 'voice' }));
+  add('/einstellungen → Voice', await run(app, { customId: 'set:cat', values: ['voice'], select: true, admin: true }));
+  add('/join   (voice keys not in .env yet)', { content: t('de', 'voice.err.no_keys') });
   setSetting(app.db, 'g1', 'limits.dailyCostUsd', 0);
   const noKey = makeDemoApp();
   setSetting(noKey.db, 'g1', 'ai.chatModel', 'claude-haiku-4-5');

@@ -1,6 +1,9 @@
 // Renders Claudius' real Discord output (embeds and replies built by the project's own code) into demo.html,
 // so the look can be reviewed without a Discord server. Run: node --import tsx scripts/demo.ts [out.html]
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+// the real avatar from config/profile, inlined so the page works as a single file
+const AVATAR = `data:image/png;base64,${readFileSync(new URL('../config/profile/avatar.png', import.meta.url)).toString('base64')}`;
 import type { APIEmbed } from 'discord.js';
 import { makeDemoApp, demoScenes } from './demo-scenes.js';
 
@@ -38,7 +41,7 @@ const scenes = await demoScenes(app);
 const body = scenes
   .map(
     (s) => `<section><div class="cmd">${esc(s.trigger)}</div>
-    <div class="msg"><div class="avatar">C</div><div class="content"><div class="name">Claudius <span class="bot">BOT</span>${s.ephemeral ? '<span class="eph">nur für dich sichtbar</span>' : ''}</div>
+    <div class="msg"><img class="avatar" src="${AVATAR}" alt=""><div class="content"><div class="name">Claudius <span class="bot">BOT</span>${s.ephemeral ? '<span class="eph">nur für dich sichtbar</span>' : ''}</div>
     ${s.content ? `<div class="text">${md(s.content)}</div>` : ''}
     ${(s.embeds ?? []).map(embed).join('')}
     ${components(s.components ?? [])}</div></div></section>`,
@@ -51,12 +54,12 @@ const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta n
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 "gg sans","Noto Sans","Helvetica Neue",Arial,sans-serif}
 main{max-width:860px;margin:0 auto;padding:24px 16px}h1{font-size:20px;margin:0 0 4px;color:#fff}p.sub{color:var(--muted);margin:0 0 24px;font-size:14px}
 section{padding:8px 0 20px;border-bottom:1px solid #3f4147}.cmd{color:var(--muted);font-size:13px;margin:0 0 6px 56px}
-.msg{display:flex;gap:16px}.avatar{flex:none;width:40px;height:40px;border-radius:50%;background:var(--blurple);color:#fff;display:grid;place-items:center;font-weight:700}
+.msg{display:flex;gap:16px}.avatar{flex:none;width:40px;height:40px;border-radius:50%}
 .content{min-width:0;flex:1}.name{font-weight:600;color:#fff}.bot{background:var(--blurple);color:#fff;font-size:12px;padding:1px 4px;border-radius:3px;margin-left:4px;vertical-align:2px}
-.eph{color:var(--muted);font-size:12px;font-weight:400;margin-left:8px}.text{margin:2px 0 4px}
+.eph{color:var(--muted);font-size:12px;font-weight:400;margin-left:8px}.text{margin:2px 0 4px;overflow-wrap:anywhere}
 .embed{background:var(--bg2);border-left:4px solid;border-radius:4px;padding:8px 16px 12px;margin:6px 0;max-width:520px}
 .author{font-size:13px;font-weight:600}.title{font-weight:600;color:#fff;margin:4px 0}.title a{color:var(--link);text-decoration:none}
-.desc{font-size:14px}.field{font-size:14px;margin-top:8px}.field.inline{display:inline-block;margin-right:24px;vertical-align:top}.fname{font-weight:600;color:#fff}
+.desc{font-size:14px;overflow-wrap:anywhere}.field{font-size:14px;margin-top:8px}.field.inline{display:inline-block;margin-right:24px;vertical-align:top}.fname{font-weight:600;color:#fff}
 .footer{font-size:12px;color:var(--muted);margin-top:8px}.img{font-size:12px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
 pre{background:#1e1f22;border-radius:4px;padding:6px 8px;white-space:pre-wrap;font-size:13px;margin:4px 0}code{background:#1e1f22;padding:0 4px;border-radius:3px;font-size:90%}
 .mention{background:#5865f24d;color:#c9cdfb;border-radius:3px;padding:0 2px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

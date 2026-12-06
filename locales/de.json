@@ -159,7 +159,7 @@
   "voice.joined": "Bin unterwegs nach **{channel}**.",
   "voice.left": "Bin raus aus dem Sprachkanal.",
   "voice.notin": "Ich bin gerade in keinem Sprachkanal.",
-  "voice.err.no_keys": "Voice ist hier noch nicht eingerichtet: Es fehlen GROQ_API_KEY und AZURE_SPEECH_KEY/AZURE_SPEECH_REGION in der .env.",
+  "voice.err.no_keys": "Voice ist hier noch nicht eingerichtet: Es fehlen GROQ_API_KEY, AZURE_SPEECH_KEY und AZURE_SPEECH_REGION in der .env.",
   "voice.err.not_in_voice": "Du bist in keinem Sprachkanal. Geh erst in einen oder nenn mir einen Kanal.",
   "voice.err.not_found": "Diesen Sprachkanal finde ich nicht.",
   "voice.err.no_access": "In diesen Kanal kannst du selbst nicht.",
