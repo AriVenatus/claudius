@@ -1,5 +1,6 @@
 import type { ToolDef } from '../llm/types.js';
 import type { GuildSettings } from '../settings.js';
+import type { Messenger } from './messenger.js';
 import { formatMs, parseWhen, type Timers } from './timers.js';
 import { tavilySearch, youtubeSearch, type VideoResult } from './web.js';
 
@@ -16,6 +17,8 @@ export interface ToolCtx {
   now?: number;
   /** Joining and leaving voice channels; only present when the turn came from a server text channel. */
   voice?: VoiceControl;
+  /** Pinging a server member on request; only present on servers. */
+  messenger?: Messenger;
 }
 
 export interface VoiceControl {
@@ -129,6 +132,16 @@ export const TOOLS: Tool[] = [
     ),
     async run(a) {
       return randomTool(a);
+    },
+  },
+  {
+    name: 'message_user',
+    feature: 'messageUser',
+    description: 'Post a short message that pings one server member, when someone asks you to tell or write something to a person ("schreib Ben, dass er online kommen soll"). Write the message as the content to deliver, addressed to that person; do not say who asked.',
+    parameters: obj({ user: str('the name of the member to ping'), text: str('the message for them, short') }, ['user', 'text']),
+    async run({ user, text }, ctx) {
+      if (!ctx.messenger) return 'Messaging members only works on a server.';
+      return ctx.messenger.send(String(user), String(text));
     },
   },
   {

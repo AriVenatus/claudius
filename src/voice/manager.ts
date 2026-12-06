@@ -1,5 +1,6 @@
 import { t } from '../i18n.js';
 import { getSettings } from '../settings.js';
+import { makeMessenger, type MemberRef } from '../tools/messenger.js';
 import type { VideoResult } from '../tools/web.js';
 import { VoiceSession, type VoiceEnv, type VoiceIO } from './session.js';
 
@@ -25,7 +26,10 @@ export interface GuildPort {
   humansIn(channelId: string): number;
   /** Connects and wires audio to the session; returns the audio side. */
   connect(channelId: string, session: () => VoiceSession | undefined): Promise<VoiceIO & { destroy(): void }>;
-  send(channelId: string, text: string | null, videos: VideoResult[]): Promise<void>;
+  /** mentionUserId: the one user this message may ping; everything else is never pinged. */
+  send(channelId: string, text: string | null, videos: VideoResult[], mentionUserId?: string): Promise<void>;
+  /** Human members with the names people call them by. */
+  members(): MemberRef[];
 }
 
 export type JoinResult = { ok: true; channel: string } | { ok: false; reason: 'no_keys' | 'not_in_voice' | 'not_found' | 'no_access' | 'not_joinable' | 'feature_off' };
@@ -120,6 +124,15 @@ export class VoiceManager {
           },
           leave: async () => (this.leave(port.id) ? 'Left the voice channel.' : 'Not in a voice channel.'),
         }),
+        // "Claudius, schreib Ben ...": into the voice channel's chat, where the session lives
+        messenger: (userId) =>
+          makeMessenger({
+            guildId: port.id,
+            requesterId: userId,
+            banned: this.env.memory.isBanned(userId, port.id),
+            members: () => port.members(),
+            post: (text, mention) => port.send(session!.channelId, text, [], mention),
+          }),
       },
       port.id,
       target.id,

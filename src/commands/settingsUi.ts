@@ -22,7 +22,7 @@ import { dmEnabled, getSettings, setDmEnabled, setSetting, type FeatureKey, type
 
 const CATS = ['ai', 'voice', 'persona', 'language', 'features', 'limits', 'permissions'] as const;
 type Cat = (typeof CATS)[number];
-const FEATURES: FeatureKey[] = ['search', 'youtube', 'timers', 'roastme', 'quiz', 'poll', 'dice', 'summary', 'dailyQuestion', 'groupNote', 'voice'];
+const FEATURES: FeatureKey[] = ['search', 'youtube', 'timers', 'roastme', 'quiz', 'poll', 'dice', 'summary', 'dailyQuestion', 'groupNote', 'voice', 'messageUser'];
 
 /** A short list of Azure neural voices per language; any other one can be typed in (set:voice:custom). */
 export const VOICES: Record<'de' | 'en', [string, 'male' | 'female'][]> = {

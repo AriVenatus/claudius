@@ -137,7 +137,7 @@ Prefix a model with `anthropic:` (for example `anthropic:claude-haiku-4-5`) to u
 | `/stats` | Admin: usage and cost. |
 | `/admin mute\|unmute\|ban\|unban` | Admin moderation. |
 
-You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find me a lofi video"*, *"remind me at 18:00 to take out the trash"*.
+You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find me a lofi video"*, *"remind me at 18:00 to take out the trash"*, *"tell Ben to come online"* (pings Ben with that message; in voice it goes to the voice channel's chat).
 
 ## Voice
 
@@ -161,6 +161,7 @@ You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find
 - Facts are only ever recalled for the user they belong to. The memory model is told to store facts about the speaker only, never about other people.
 - A short **group note** per server stores shared things such as running jokes. It is kept per contributing user, so `/forget` removes that user's part.
 - **Voice**: audio is never stored, not even briefly on disk; it is held in memory until it is transcribed. Everyone in the voice channel is transcribed and may be answered. Only the conversations of opted-in users with Claudius are stored, as in text. When Claudius joins, he says in the text channel that he is listening (switch this off in `/settings`, Voice).
+- **Messages on request** ("tell Ben …"): Claudius pings exactly one member of the server, never @everyone or roles. The message does not say who asked; the server log records requester and recipient ids (no content). At most 5 per person per hour; switch it off under Features.
 - `/summary` sends the channel's recent messages to your LLM provider when someone asks for it. Nothing from it is stored.
 - The owner can switch direct messages off for the whole bot in `/settings`, Permissions. Claudius then ignores DMs; `/optin`, `/profile`, `/forget` and `/help` keep working there.
 - Messages go to the LLM provider you configure. Choose one you trust.

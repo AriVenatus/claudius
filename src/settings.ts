@@ -4,7 +4,7 @@ import { getMeta, setMeta, type DB } from './db/index.js';
 const defaults = JSON.parse(readFileSync(new URL('../config/defaults.json', import.meta.url), 'utf8'));
 
 export type FeatureKey =
-  | 'search' | 'youtube' | 'timers' | 'roastme' | 'quiz' | 'poll' | 'dice' | 'summary' | 'dailyQuestion' | 'groupNote' | 'voice';
+  | 'search' | 'youtube' | 'timers' | 'roastme' | 'quiz' | 'poll' | 'dice' | 'summary' | 'dailyQuestion' | 'groupNote' | 'voice' | 'messageUser';
 
 export interface GuildSettings {
   language: 'de' | 'en';

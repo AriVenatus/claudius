@@ -61,6 +61,7 @@ function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; h
   const io = new FakeIO();
   const sent: (string | null)[] = [];
   const sentTo: string[] = [];
+  const mentions: (string | undefined)[] = [];
   const state = { humans: o.humans ?? 1, connects: [] as string[] };
   const port: GuildPort = {
     id: 'g1',
@@ -73,16 +74,18 @@ function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; h
       ],
     voiceChannelOf: () => (o.askerIn === undefined ? 'v1' : o.askerIn),
     humansIn: () => state.humans,
+    members: () => [{ id: 'ben1', names: ['Ben', 'benni_99'] }, { id: 'bea', names: ['Bea'] }, { id: 'u', names: ['Ari'] }],
     async connect(channelId) {
       state.connects.push(channelId);
       return io;
     },
-    async send(c, text) {
+    async send(c, text, _v, mention) {
       sent.push(text);
       sentTo.push(c);
+      mentions.push(mention);
     },
   };
-  return { port, io, sent, sentTo, state };
+  return { port, io, sent, sentTo, mentions, state };
 }
 
 function voiceApp(opts: { mode?: 'wake' | 'always'; level?: 'low' | 'normal' | 'high' } = {}) {
@@ -728,5 +731,49 @@ describe('streamed speech', () => {
     const audio = await new AzureTTS('k', 'northeurope', f).speak('Hallo', 'de-DE-ConradNeural', 'de');
     expect(Buffer.isBuffer(audio)).toBe(false);
     expect(Buffer.concat(await (audio as import('node:stream').Readable).toArray())).toEqual(Buffer.from([1, 0, 2, 0]));
+  });
+});
+
+describe('message_user: "Claudius, schreib Ben ..."', () => {
+  it('by voice: pings only Ben in the voice channel chat, without naming who asked', async () => {
+    const v = await joined();
+    v.stt.say('Claudius, schreib Ben, dass er online kommen soll');
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'message_user', args: { user: 'Ben', text: 'komm mal online, wir warten @everyone <@123>' } }] });
+    v.fake.push('Hab ihm Bescheid gesagt.');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.sent.at(-1)).toBe('<@ben1> komm mal online, wir warten everyone');
+    expect(v.sentTo.at(-1)).toBe('v1');
+    expect(v.mentions.at(-1)).toBe('ben1');
+    expect(v.sent.at(-1)).not.toMatch(/Ari/);
+  });
+
+  it('finds members by display or user name, asks back when several match, refuses unknown names', async () => {
+    const { findMember } = await import('../src/tools/messenger.js');
+    const members = [{ id: '1', names: ['Ben', 'benni_99'] }, { id: '2', names: ['Bea'] }, { id: '3', names: ['Bennet'] }];
+    expect(findMember(members, '@Ben')).toEqual(members[0]);
+    expect(findMember(members, 'benni')).toEqual(members[0]);
+    expect(Array.isArray(findMember(members, 'benn'))).toBe(true); // benni_99 and Bennet
+    expect(findMember(members, 'xy')).toBeNull();
+  });
+
+  it('at most 5 per person and hour; banned users and switched-off feature cannot use it', async () => {
+    const { makeMessenger, MESSAGES_PER_HOUR } = await import('../src/tools/messenger.js');
+    let now = 1_000_000;
+    const posted: string[] = [];
+    const m = (banned = false, requesterId = 'spammer') =>
+      makeMessenger({ guildId: 'gx', requesterId, banned, members: () => [{ id: 'ben', names: ['Ben'] }], post: async (t) => void posted.push(t), now: () => now });
+    for (let n = 0; n < MESSAGES_PER_HOUR; n++) expect(await m().send('Ben', `hi ${n}`)).toBe('Sent to Ben.');
+    expect(await m().send('Ben', 'one more')).toMatch(/Limit reached/);
+    expect(await m(false, 'someone-else').send('Ben', 'hi')).toBe('Sent to Ben.');
+    now += 3_600_000;
+    expect(await m().send('Ben', 'next hour')).toBe('Sent to Ben.');
+    expect(await m(true, 'banned').send('Ben', 'hi')).toBe('Not allowed for this user.');
+    expect(posted).toHaveLength(MESSAGES_PER_HOUR + 2);
+    const { enabledTools } = await import('../src/tools/index.js');
+    const { getSettings, setSetting } = await import('../src/settings.js');
+    const { db } = makeApp();
+    expect(enabledTools(getSettings(db, 'g1')).map((t) => t.name)).toContain('message_user');
+    setSetting(db, 'g1', 'features.messageUser', false);
+    expect(enabledTools(getSettings(db, 'g1')).map((t) => t.name)).not.toContain('message_user');
   });
 });

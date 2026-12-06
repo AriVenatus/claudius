@@ -8,7 +8,8 @@ import { ConfigError, CostLimitError } from './llm/index.js';
 import { chatAllowed } from './permissions.js';
 import { syncProfile } from './profile.js';
 import type { VoiceControl } from './tools/index.js';
-import { guildPort } from './voice/discord.js';
+import { makeMessenger, type Messenger } from './tools/messenger.js';
+import { guildMembers, guildPort } from './voice/discord.js';
 import type { JoinResult } from './voice/manager.js';
 import { dmEnabled, getSettings } from './settings.js';
 import type { TimerRow } from './tools/timers.js';
@@ -68,7 +69,10 @@ export async function onMessage(msg: Message, app: App, botId: string): Promise<
         channelId: msg.channelId,
         text,
       },
-      { voice: msg.guild ? voiceControl(app, msg.guild, msg.author.id, msg.channelId) : undefined },
+      {
+        voice: msg.guild ? voiceControl(app, msg.guild, msg.author.id, msg.channelId) : undefined,
+        messenger: msg.guild ? channelMessenger(app, msg.guild, msg.author.id, msg.channelId) : undefined,
+      },
     );
     await msg.reply({ content: r.text.slice(0, 2000), allowedMentions: { repliedUser: false } });
     if (r.videos.length && 'send' in msg.channel) await msg.channel.send({ embeds: videoEmbeds(r.videos) });
@@ -174,4 +178,18 @@ export function voiceControl(app: App, guild: Guild, askerId: string, textChanne
       return app.voice.leave(guild.id) ? 'Left the voice channel.' : 'Claudius was not in a voice channel.';
     },
   };
+}
+
+/** "@Claudius schreib Ben, ...": pings Ben in the channel the request came from. */
+function channelMessenger(app: App, guild: Guild, requesterId: string, channelId: string): Messenger {
+  return makeMessenger({
+    guildId: guild.id,
+    requesterId,
+    banned: app.memory.isBanned(requesterId, guild.id),
+    members: () => guildMembers(guild),
+    post: async (text, mention) => {
+      const ch = guild.channels.cache.get(channelId);
+      if (ch?.isSendable()) await ch.send({ content: text, allowedMentions: { parse: [], users: [mention] } });
+    },
+  });
 }

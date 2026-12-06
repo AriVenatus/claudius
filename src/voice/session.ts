@@ -8,6 +8,7 @@ import type { Memory } from '../memory.js';
 import { chatAllowed } from '../permissions.js';
 import { getSettings, type GuildSettings } from '../settings.js';
 import type { VoiceControl } from '../tools/index.js';
+import type { Messenger } from '../tools/messenger.js';
 import type { VideoResult } from '../tools/web.js';
 import { seconds, toWav16kMono } from './audio.js';
 import type { STT } from './stt.js';
@@ -54,6 +55,8 @@ export interface VoiceEnv {
   post(text: string | null, videos: VideoResult[]): Promise<void>;
   /** Lets a speaker move or dismiss Claudius by voice ("Claudius, geh raus"). Optional seam. */
   control?: (userId: string) => VoiceControl;
+  /** Lets a speaker have Claudius ping someone in the voice channel's chat. Optional seam. */
+  messenger?: (userId: string) => Messenger;
 }
 
 const GATE = {
@@ -228,7 +231,7 @@ export class VoiceSession {
   private async respond(p: Pending) {
     const r = await this.env.chat.handle(
       { userId: p.userId, userName: p.userName, guildId: this.guildId, channelId: this.textChannelId, text: p.text, voice: true, context: p.context },
-      { voice: this.env.control?.(p.userId) },
+      { voice: this.env.control?.(p.userId), messenger: this.env.messenger?.(p.userId) },
     );
     const answeredAt = Date.now();
     this.sinceSpoke = 0;

@@ -187,5 +187,6 @@
   "set.voice.female": "weiblich",
   "voice.err.config": "⚠️ Voice-Einrichtung hakt ({detail}). Ein Admin muss die Schlüssel in der .env prüfen.",
   "voice.announce.always": " Ich melde mich auch ungefragt.",
-  "set.voice.unknown": "Azure kennt {voice} in deiner Region nicht. Ähnliche: {near}"
+  "set.voice.unknown": "Azure kennt {voice} in deiner Region nicht. Ähnliche: {near}",
+  "feat.messageUser": "User anschreiben (auf Zuruf)"
 }

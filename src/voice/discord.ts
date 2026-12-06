@@ -13,11 +13,16 @@ import { ChannelType, PermissionFlagsBits, type Guild, type VoiceBasedChannel } 
 import prism from 'prism-media';
 import { videoEmbeds } from '../commands/handlers.js';
 import { monoToStereo, monoToStereoStream, RATE } from './audio.js';
+import type { MemberRef } from '../tools/messenger.js';
 import type { GuildPort } from './manager.js';
 import type { VoiceSession } from './session.js';
 
 /** How long a pause ends an utterance. Shorter answers sooner, too short cuts into thinking pauses. */
 const SILENCE_MS = 600;
+/** Human members and the names people call them by, for pinging on request. */
+export const guildMembers = (guild: Guild): MemberRef[] =>
+  [...guild.members.cache.values()].filter((m) => !m.user.bot).map((m) => ({ id: m.id, names: [m.displayName, m.user.username, m.user.globalName ?? ''].filter(Boolean) }));
+
 const MAX_UTTERANCE_BYTES = 30 * RATE * 4; // 30 s of 48 kHz stereo s16le
 
 /** The real GuildPort: discord.js for channels and members, @discordjs/voice for audio. All audio stays in memory. */
@@ -107,10 +112,11 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
       };
     },
 
-    async send(channelId, text, videos) {
+    members: () => guildMembers(guild),
+    async send(channelId, text, videos, mentionUserId) {
       const ch = guild.channels.cache.get(channelId);
       if (!ch?.isSendable()) return;
-      if (text) await ch.send({ content: text.slice(0, 2000), allowedMentions: { parse: [] } });
+      if (text) await ch.send({ content: text.slice(0, 2000), allowedMentions: { parse: [], users: mentionUserId ? [mentionUserId] : [] } });
       if (videos.length) await ch.send({ embeds: videoEmbeds(videos) });
     },
   };

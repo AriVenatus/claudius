@@ -26,7 +26,8 @@
     "summary": true,
     "dailyQuestion": false,
     "groupNote": true,
-    "voice": true
+    "voice": true,
+    "messageUser": true
   },
   "dailyQuestion": {
     "channelId": null,

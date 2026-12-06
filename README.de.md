@@ -137,7 +137,7 @@ Mit dem Präfix `anthropic:` (z. B. `anthropic:claude-haiku-4-5`) läuft das Mod
 | `/stats` | Admin: Nutzung und Kosten. |
 | `/admin mute\|unmute\|ban\|unban` | Moderation für Admins. |
 
-Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer für die Pizza“*, *„such mir ein Lofi-Video“*, *„erinner mich um 18:00 an den Müll“*.
+Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer für die Pizza“*, *„such mir ein Lofi-Video“*, *„erinner mich um 18:00 an den Müll“*, *„schreib Ben, dass er online kommen soll“* (pingt Ben mit der Nachricht; per Stimme landet sie im Chat des Sprachkanals).
 
 ## Voice
 
@@ -161,6 +161,7 @@ Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer f�
 - Fakten werden nur für den User abgerufen, zu dem sie gehören. Das Gedächtnis-Modell speichert nur Fakten über den Sprecher selbst, nie über andere.
 - Eine kurze **Gruppen-Notiz** pro Server hält Gemeinsames fest, etwa Insider-Witze. Sie wird pro beitragendem User gespeichert, `/vergiss` entfernt also dessen Teil.
 - **Voice**: Audio wird nie gespeichert, auch nicht kurz auf der Platte; es liegt nur im Arbeitsspeicher, bis es transkribiert ist. Alle im Sprachkanal werden transkribiert und können eine Antwort bekommen. Gespeichert werden nur die Gespräche von Usern mit `/optin` mit Claudius, wie im Text. Beim Beitreten sagt Claudius im Text-Channel an, dass er zuhört (abschaltbar unter `/einstellungen`, Voice).
+- **Nachrichten auf Zuruf** („schreib Ben …“): Claudius pingt genau ein Mitglied des Servers, nie @everyone oder Rollen. Die Nachricht nennt nicht, wer sie veranlasst hat; im Server-Log stehen die IDs von Absender und Empfänger (ohne Inhalt). Höchstens 5 pro Person und Stunde; abschaltbar unter Funktionen.
 - `/zusammenfassung` schickt die letzten Channel-Nachrichten auf Anfrage an deinen KI-Anbieter. Davon wird nichts gespeichert.
 - Der Owner kann Direktnachrichten für den ganzen Bot unter `/einstellungen`, Rechte ausschalten. Claudius ignoriert DMs dann; `/optin`, `/profil`, `/vergiss` und `/hilfe` funktionieren dort weiter.
 - Nachrichten gehen an den KI-Anbieter, den du einstellst. Wähl einen, dem du vertraust.
