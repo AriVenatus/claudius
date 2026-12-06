@@ -19,7 +19,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 | **Time** | Several named timers, a stopwatch and reminders. They survive restarts. |
 | **Fun** | `/roastme`, `/quiz` with scores, `/poll` (also from a plain sentence), dice, coin, random pick, `/summary`, question of the day. |
 | **Settings in Discord** | `/settings` covers models, persona, language, features, limits, permissions and voice. |
-| **Voice** | Joins your voice channel (`/join` or *"@Claudius come to my channel"*), listens, and answers out loud with Azure voices. Wake word or always-on, and you can talk over him. |
+| **Voice** | Joins your voice channel (`/join` or *"@Claudius come to my channel"*), listens, and answers out loud with Azure voices. Wake word or always-on, and "Claudius, stop" cuts him off. |
 | **Admin** | Mute, channel allowlist, ban users, view or delete anyone's data, `/stats`, a daily cost limit. |
 
 ## Quick start
@@ -145,7 +145,7 @@ You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find
 2. Join a voice channel and type `/join`, or write *"@Claudius come to my channel"* or *"@Claudius go to channel Gaming"*. He only joins channels the asker may join, and leaves with `/leave`, when asked in chat, or after 2 minutes alone.
 3. Talk to him: *"Claudius, who won yesterday?"*. He answers in 1-3 spoken sentences; links and videos go to the text channel he was called from, and timers ping there too.
 
-**Modes** (`/settings`, Voice): *Wake word* answers only when an utterance contains "Claudius". *Always on* also lets a cheap gate model decide when he joins in (rarely, normal, often). With *Interruptible* on, he stops talking when someone talks over him for a moment (a cough or a click does not count).
+**Modes** (`/settings`, Voice): *Wake word* answers only when an utterance contains "Claudius". *Always on* also lets a cheap gate model decide when he joins in (rarely, normal, often). With *Interruptible* on, only his name stops him: "Claudius, stop" silences him, "Claudius, something else: …" interrupts him with a new question. Noise and other people talking do not.
 
 **Voices**: German `de-DE-ConradNeural` and English `en-US-AndrewNeural` by default; he speaks in the language he heard. `/settings`, Voice has a list of voices per language and *Enter another voice* for any Azure voice name. Listen to all of them in the Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (filter by language, copy the name such as `de-DE-FlorianMultilingualNeural`). The full list of names: <https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts>.
 

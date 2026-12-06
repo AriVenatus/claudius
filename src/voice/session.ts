@@ -30,8 +30,9 @@ export const hasWakeWord = (text: string) => WAKE.test(text);
 const GREETING = /^\s*(hey|hi|hallo|ok|okay|yo|na)[\s,.!]*/i;
 export const stripWakeWord = (text: string) => text.replace(WAKE, '').replace(GREETING, '').trim();
 
-/** A speaker must keep talking this long before Claudius stops: a cough or a click does not cut him off. */
-export const BARGE_IN_MS = 400;
+/** "Claudius, stopp": after the name, only a stop word. He goes quiet and does not answer. */
+const STOP = /^(stop+|halt|ruhe|still|sei (mal )?still|schnauze|klappe|genug|shut up|be quiet|quiet|enough)[\s.!]*$/i;
+export const isStop = (afterName: string) => !afterName || STOP.test(afterName);
 
 /** The audio side of a session: the Discord adapter in production, a fake in tests. */
 export interface VoiceIO {
@@ -98,7 +99,6 @@ export class VoiceSession {
   private pending: Pending | null = null;
   private responding = false;
   private sinceSpoke = 0;
-  private bargeTimers = new Map<string, NodeJS.Timeout>();
   private warnedConfig = false;
   /** Set when someone talked over him, so the rest of that reply is not played. */
   private interrupted = false;
@@ -122,27 +122,6 @@ export class VoiceSession {
 
   private budget(s: GuildSettings) {
     return { guildId: this.guildId, limitUsd: s.limits.dailyCostUsd };
-  }
-
-  /** Discord says someone started speaking: with barge-in on, Claudius stops once they keep talking for BARGE_IN_MS. */
-  speakingStarted(userId: string) {
-    if (!this.io.playing || !this.settings().voice.bargeIn || this.bargeTimers.has(userId)) return;
-    const timer = setTimeout(() => {
-      this.bargeTimers.delete(userId);
-      if (this.io.playing && !this.closed) {
-        this.interrupted = true;
-        console.log(`voice: ${userId} talked over Claudius for ${BARGE_IN_MS} ms, playback stopped`);
-        this.io.stop();
-      }
-    }, BARGE_IN_MS);
-    timer.unref?.();
-    this.bargeTimers.set(userId, timer);
-  }
-
-  /** Discord says the speaker stopped: a short sound did not count as talking over him. */
-  speakingEnded(userId: string) {
-    clearTimeout(this.bargeTimers.get(userId));
-    this.bargeTimers.delete(userId);
   }
 
   /** Once per session: a key or region problem is said in the text channel, not only in the log. */
@@ -183,8 +162,22 @@ export class VoiceSession {
     this.transcript.splice(0, Math.max(0, this.transcript.length - TRANSCRIPT_LINES));
     this.sinceSpoke++;
 
+    const wake = hasWakeWord(heard.text);
+    console.log(`voice: heard ${sec.toFixed(1)} s from ${userId}, wake word: ${wake ? 'yes' : 'no'}`);
     let text: string | null = null;
-    if (hasWakeWord(heard.text)) text = stripWakeWord(heard.text) || heard.text;
+    if (wake) {
+      // only his name interrupts him: noise, coughs and other people talking do not
+      const wasTalking = this.io.playing;
+      if (wasTalking && s.voice.bargeIn) {
+        this.interrupted = true;
+        this.io.stop();
+        console.log(`voice: ${userId} said "Claudius" while he was talking, playback stopped`);
+      }
+      const rest = stripWakeWord(heard.text);
+      // "Claudius, stopp" (or just his name while he talks) only silences him; his name alone otherwise gets an answer
+      if (isStop(rest) && (wasTalking || rest)) return;
+      text = rest || heard.text;
+    }
     else if (s.voice.mode === 'always' && (await this.gate(s, userId))) text = heard.text;
     if (text === null) return;
     // a newer request replaces one that is still waiting, so he never answers a stale question
@@ -283,8 +276,6 @@ export class VoiceSession {
   close() {
     this.closed = true;
     this.pending = null;
-    for (const timer of this.bargeTimers.values()) clearTimeout(timer);
-    this.bargeTimers.clear();
     this.io.stop();
   }
 }

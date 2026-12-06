@@ -53,10 +53,8 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
       connection.subscribe(player);
       const listening = new Set<string>();
 
-      connection.receiver.speaking.on('end', (userId) => session()?.speakingEnded(userId));
       connection.receiver.speaking.on('start', (userId) => {
         if (guild.members.cache.get(userId)?.user.bot) return;
-        session()?.speakingStarted(userId);
         if (listening.has(userId)) return;
         listening.add(userId);
         const opus = connection.receiver.subscribe(userId, { end: { behavior: EndBehaviorType.AfterSilence, duration: 800 } });

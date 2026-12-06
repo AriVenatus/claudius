@@ -3,7 +3,7 @@ import { setSetting } from '../src/settings.js';
 import type { VoiceControl } from '../src/tools/index.js';
 import { monoToStereo, toWav16kMono } from '../src/voice/audio.js';
 import { ALONE_MS, pickChannel, VoiceManager, type GuildPort, type VoiceChannelInfo } from '../src/voice/manager.js';
-import { BARGE_IN_MS, hasWakeWord, stripWakeWord, type VoiceIO } from '../src/voice/session.js';
+import { hasWakeWord, stripWakeWord, type VoiceIO } from '../src/voice/session.js';
 import { normLang, type STT } from '../src/voice/stt.js';
 import { speakable, type TTS } from '../src/voice/tts.js';
 import { makeApp, rowsFor } from './helpers.js';
@@ -262,31 +262,35 @@ describe('listening and speaking (asks 3-7, 12)', () => {
     expect(String(v.fake.calls[0].messages[0].content)).toMatch(/only if someone asks Claudius/);
   });
 
-  it('barge-in: talking over him for 400 ms stops playback, a short sound does not, switched off nothing does', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      const v = await joined();
-      v.io.hold = true;
-      v.stt.say('Claudius erzähl was');
-      const done = v.session.utterance('u', 'Ari', speech());
-      await vi.waitFor(() => expect(v.io.playing).toBe(true));
-      v.session.speakingStarted('friend'); // a cough
-      vi.advanceTimersByTime(BARGE_IN_MS - 100);
-      v.session.speakingEnded('friend');
-      vi.advanceTimersByTime(1000);
-      expect(v.io.stops).toBe(0);
-      v.session.speakingStarted('friend'); // real talking
-      vi.advanceTimersByTime(BARGE_IN_MS);
-      expect(v.io.stops).toBe(1);
-      await done;
-      setSetting(v.db, 'g1', 'voice.bargeIn', false);
-      v.io.playing = true;
-      v.session.speakingStarted('friend');
-      vi.advanceTimersByTime(BARGE_IN_MS * 2);
-      expect(v.io.stops).toBe(1);
-    } finally {
-      vi.useRealTimers();
-    }
+  it('barge-in: only his name stops him; "Claudius, stopp" gets no reply; noise and other talk do not; switched off nothing does', async () => {
+    const v = await joined();
+    v.io.hold = true;
+    v.stt.say('Claudius erzähl was');
+    const done = v.session.utterance('u', 'Ari', speech());
+    await vi.waitFor(() => expect(v.io.playing).toBe(true));
+    v.stt.say('ich hol mir mal was zu trinken'); // someone else talking, no name
+    await v.session.utterance('friend', 'Ben', speech());
+    expect(v.io.stops).toBe(0);
+    v.stt.say('Claudius, stopp');
+    await v.session.utterance('friend', 'Ben', speech());
+    expect(v.io.stops).toBe(1);
+    await done;
+    expect(v.fake.calls).toHaveLength(1); // "stopp" was not answered
+    setSetting(v.db, 'g1', 'voice.bargeIn', false);
+    v.io.playing = true;
+    v.stt.say('Claudius, stopp');
+    await v.session.utterance('friend', 'Ben', speech());
+    expect(v.io.stops).toBe(1);
+  });
+
+  it('his bare name while he is quiet still gets an answer; a stop word alone does not', async () => {
+    const v = await joined();
+    v.stt.say('Claudius?');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.tts.calls).toHaveLength(1);
+    v.stt.say('Claudius, halt');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.tts.calls).toHaveLength(1);
   });
 
   it('links and videos go to the text channel, not into the voice', async () => {
@@ -610,23 +614,18 @@ describe('round 2 review fixes', () => {
     expect(String(v.fake.calls.at(-1)!.messages[1].content)).toMatch(/Claudius: Hallo zusammen, schön euch zu hören\./);
   });
 
-  it('F3: a long reply starts with its first sentence; talking over him skips the rest', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      const v = await joined();
-      v.io.hold = true;
-      v.stt.say('Claudius, erzähl was');
-      v.fake.push('Das ist der erste Satz der Antwort. Und hier kommt noch ein ganzer Rest, der lang ist.');
-      const done = v.session.utterance('u', 'Ari', speech());
-      await vi.waitFor(() => expect(v.io.playing).toBe(true));
-      expect(v.tts.calls.map((c) => c.text)).toEqual(['Das ist der erste Satz der Antwort.', 'Und hier kommt noch ein ganzer Rest, der lang ist.']);
-      v.session.speakingStarted('friend');
-      vi.advanceTimersByTime(BARGE_IN_MS);
-      await done;
-      expect(v.io.played).toBe(1);
-    } finally {
-      vi.useRealTimers();
-    }
+  it('F3: a long reply starts with its first sentence; "Claudius, stopp" skips the rest', async () => {
+    const v = await joined();
+    v.io.hold = true;
+    v.stt.say('Claudius, erzähl was');
+    v.fake.push('Das ist der erste Satz der Antwort. Und hier kommt noch ein ganzer Rest, der lang ist.');
+    const done = v.session.utterance('u', 'Ari', speech());
+    await vi.waitFor(() => expect(v.io.playing).toBe(true));
+    expect(v.tts.calls.map((c) => c.text)).toEqual(['Das ist der erste Satz der Antwort.', 'Und hier kommt noch ein ganzer Rest, der lang ist.']);
+    v.stt.say('Claudius, stopp');
+    await v.session.utterance('friend', 'Ben', speech());
+    await done;
+    expect(v.io.played).toBe(1);
   });
 
   it('F5: in always-on mode the announcement says he chimes in, and that speech goes to Groq', async () => {

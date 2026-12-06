@@ -19,7 +19,7 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 | **Zeit** | Mehrere benannte Timer, Stoppuhr, Erinnerungen. Überleben einen Neustart. |
 | **Spaß** | `/roastme`, `/quiz` mit Punktestand, `/umfrage` (auch aus einem Satz), Würfel, Münze, Zufallsauswahl, `/zusammenfassung`, Tagesfrage. |
 | **Einstellungen in Discord** | `/einstellungen` für Modelle, Persönlichkeit, Sprache, Funktionen, Limits, Rechte und Voice. |
-| **Voice** | Kommt in deinen Sprachkanal (`/join` oder *„@Claudius komm zu mir“*), hört zu und antwortet laut mit Azure-Stimmen. Weckwort oder immer an, und man kann ihm ins Wort fallen. |
+| **Voice** | Kommt in deinen Sprachkanal (`/join` oder *„@Claudius komm zu mir“*), hört zu und antwortet laut mit Azure-Stimmen. Weckwort oder immer an, und „Claudius, stopp“ unterbricht ihn. |
 | **Admin** | Stummschalten, erlaubte Channels, User sperren, Daten anderer ansehen oder löschen, `/stats`, Tageslimit für Kosten. |
 
 ## Schnellstart
@@ -145,7 +145,7 @@ Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer f�
 2. In einen Sprachkanal gehen und `/join` tippen, oder *„@Claudius komm zu mir“* bzw. *„@Claudius geh in Kanal Gaming“* schreiben. Er geht nur in Kanäle, die der Fragende selbst betreten darf, und geht mit `/leave`, auf Zuruf im Chat oder nach 2 Minuten allein wieder raus.
 3. Mit ihm reden: *„Claudius, wer hat gestern gewonnen?“*. Er antwortet in 1-3 gesprochenen Sätzen; Links und Videos landen im Text-Channel, aus dem er gerufen wurde, und Timer pingen dort.
 
-**Modi** (`/einstellungen`, Voice): *Weckwort* antwortet nur, wenn eine Äußerung „Claudius“ enthält. *Immer an* lässt zusätzlich ein günstiges Gate-Modell entscheiden, wann er sich einmischt (selten, normal, oft). Mit *Unterbrechbar* hört er auf zu reden, wenn ihm jemand kurz ins Wort fällt (ein Husten oder Klicken zählt nicht).
+**Modi** (`/einstellungen`, Voice): *Weckwort* antwortet nur, wenn eine Äußerung „Claudius“ enthält. *Immer an* lässt zusätzlich ein günstiges Gate-Modell entscheiden, wann er sich einmischt (selten, normal, oft). Mit *Unterbrechbar* hört er nur auf zu reden, wenn jemand „Claudius“ sagt: „Claudius, stopp“ lässt ihn verstummen, „Claudius, was anderes: …“ unterbricht ihn mit einer neuen Frage. Geräusche und andere Gespräche unterbrechen ihn nicht.
 
 **Stimmen**: Standard sind `de-DE-ConradNeural` und `en-US-AndrewNeural`; er spricht in der Sprache, die er gehört hat. Unter `/einstellungen`, Voice gibt es eine Liste pro Sprache und *Andere Stimme eintragen* für jeden Azure-Stimmennamen. Alle Stimmen anhören kannst du in der Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (nach Sprache filtern, den Namen wie `de-DE-FlorianMultilingualNeural` kopieren). Die vollständige Namensliste: <https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts>.
 
