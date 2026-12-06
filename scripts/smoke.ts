@@ -56,7 +56,8 @@ client.once(Events.ClientReady, async (c) => {
     if (env.GROQ_API_KEY && env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) {
       const voice = getSettings(db, null).voice.voiceDe;
       const sentence = 'Hallo, hier ist Claudius. Der Sprachtest läuft.';
-      const pcm = await new AzureTTS(env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION).speak(sentence, voice);
+      const audio = await new AzureTTS(env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION).speak(sentence, voice);
+      const pcm = Buffer.isBuffer(audio) ? audio : Buffer.concat(await audio.toArray());
       console.log(`ok   Azure TTS (${voice}) returned ${(pcm.length / 96000).toFixed(1)} s of audio`);
       const back = await new GroqSTT(env.GROQ_API_KEY).transcribe(toWav16kMono(monoToStereo(pcm)));
       console.log(`ok   Groq STT heard: "${back.text}" (language: ${back.language ?? 'unknown'})`);

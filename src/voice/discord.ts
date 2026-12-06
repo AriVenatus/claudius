@@ -12,10 +12,12 @@ import {
 import { ChannelType, PermissionFlagsBits, type Guild, type VoiceBasedChannel } from 'discord.js';
 import prism from 'prism-media';
 import { videoEmbeds } from '../commands/handlers.js';
-import { monoToStereo, RATE } from './audio.js';
+import { monoToStereo, monoToStereoStream, RATE } from './audio.js';
 import type { GuildPort } from './manager.js';
 import type { VoiceSession } from './session.js';
 
+/** How long a pause ends an utterance. Shorter answers sooner, too short cuts into thinking pauses. */
+const SILENCE_MS = 600;
 const MAX_UTTERANCE_BYTES = 30 * RATE * 4; // 30 s of 48 kHz stereo s16le
 
 /** The real GuildPort: discord.js for channels and members, @discordjs/voice for audio. All audio stays in memory. */
@@ -57,7 +59,7 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
         if (guild.members.cache.get(userId)?.user.bot) return;
         if (listening.has(userId)) return;
         listening.add(userId);
-        const opus = connection.receiver.subscribe(userId, { end: { behavior: EndBehaviorType.AfterSilence, duration: 800 } });
+        const opus = connection.receiver.subscribe(userId, { end: { behavior: EndBehaviorType.AfterSilence, duration: SILENCE_MS } });
         const decoder = new prism.opus.Decoder({ rate: RATE, channels: 2, frameSize: 960 });
         const chunks: Buffer[] = [];
         let size = 0;
@@ -88,7 +90,8 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
         },
         play(pcmMono48) {
           return new Promise<void>((resolve) => {
-            player.play(createAudioResource(Readable.from([monoToStereo(pcmMono48)]), { inputType: StreamType.Raw }));
+            const pcm = Buffer.isBuffer(pcmMono48) ? Readable.from([monoToStereo(pcmMono48)]) : pcmMono48.pipe(monoToStereoStream());
+            player.play(createAudioResource(pcm, { inputType: StreamType.Raw }));
             const end = () => {
               player.off(AudioPlayerStatus.Idle, end);
               resolve();

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { Readable } from 'node:stream';
 import type { Chat } from '../chat.js';
 import type { DB } from '../db/index.js';
 import { ConfigError, CostLimitError, type Router } from '../llm/index.js';
@@ -37,7 +38,7 @@ export const isStop = (afterName: string) => !afterName || STOP.test(afterName);
 /** The audio side of a session: the Discord adapter in production, a fake in tests. */
 export interface VoiceIO {
   /** Plays 48 kHz mono PCM; resolves when it finished or was stopped. */
-  play(pcmMono48: Buffer): Promise<void>;
+  play(pcmMono48: Buffer | Readable): Promise<void>;
   stop(): void;
   readonly playing: boolean;
 }
@@ -266,7 +267,7 @@ export class VoiceSession {
     }
   }
 
-  private async synthesize(text: string, voice: string, lang: 'de' | 'en', userId: string): Promise<Buffer> {
+  private async synthesize(text: string, voice: string, lang: 'de' | 'en', userId: string): Promise<Buffer | Readable> {
     this.env.llm.assertBudget(this.budget(this.settings()));
     const audio = await this.env.tts.speak(text, voice, lang);
     this.env.llm.book({ guildId: this.guildId, userId, purpose: 'tts' }, this.env.tts.model, ttsCost(text.length), text.length);

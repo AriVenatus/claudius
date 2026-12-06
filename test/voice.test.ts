@@ -709,3 +709,21 @@ describe('Azure voice names (live finding: de-DE-AdamMultilingualNeural does not
     expect(await submit('de-DE-Klaus:MAI-Voice-2.1')).toBe('');
   });
 });
+
+describe('streamed speech', () => {
+  it('mono to stereo works on a stream split at odd byte boundaries', async () => {
+    const { monoToStereoStream, monoToStereo } = await import('../src/voice/audio.js');
+    const { Readable } = await import('node:stream');
+    const mono = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]);
+    const out = Buffer.concat(await Readable.from([mono.subarray(0, 3), mono.subarray(3, 5), mono.subarray(5)]).pipe(monoToStereoStream()).toArray());
+    expect(out).toEqual(monoToStereo(mono));
+  });
+
+  it('Azure audio comes back as a stream, so playback can start early', async () => {
+    const { AzureTTS } = await import('../src/voice/tts.js');
+    const f = (async () => new Response(new Uint8Array([1, 0, 2, 0]), { status: 200 })) as unknown as typeof fetch;
+    const audio = await new AzureTTS('k', 'northeurope', f).speak('Hallo', 'de-DE-ConradNeural', 'de');
+    expect(Buffer.isBuffer(audio)).toBe(false);
+    expect(Buffer.concat(await (audio as import('node:stream').Readable).toArray())).toEqual(Buffer.from([1, 0, 2, 0]));
+  });
+});

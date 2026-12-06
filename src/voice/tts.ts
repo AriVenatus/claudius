@@ -1,9 +1,11 @@
+import { Readable } from 'node:stream';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { ConfigError } from '../llm/index.js';
 
 export interface TTS {
   readonly model: string;
-  /** Returns 48 kHz mono s16le PCM. lang: the language of the text, so a multilingual voice speaks it natively. */
-  speak(text: string, voice: string, lang?: 'de' | 'en'): Promise<Buffer>;
+  /** Returns 48 kHz mono s16le PCM, as a buffer or a stream that is still arriving. lang: the language of the text. */
+  speak(text: string, voice: string, lang?: 'de' | 'en'): Promise<Buffer | Readable>;
   /** The voice names this account can use, when the provider can list them. */
   voices?(): Promise<string[]>;
 }
@@ -58,7 +60,7 @@ export class AzureTTS implements TTS {
     });
   }
 
-  async speak(text: string, voice: string, lang?: 'de' | 'en'): Promise<Buffer> {
+  async speak(text: string, voice: string, lang?: 'de' | 'en'): Promise<Buffer | Readable> {
     const voiceLocale = voice.split('-').slice(0, 2).join('-');
     // a multilingual voice reads German with an English accent unless told the language of the text
     const textLocale = lang === 'de' ? 'de-DE' : lang === 'en' ? 'en-US' : voiceLocale;
@@ -77,6 +79,7 @@ export class AzureTTS implements TTS {
     if (r.status === 401 || r.status === 403) throw new ConfigError(`Azure rejected AZURE_SPEECH_KEY or AZURE_SPEECH_REGION (${r.status})`);
     if (r.status === 400) throw new ConfigError(`Azure does not accept the voice ${voice} in region ${this.region} (400); pick another one in /settings, Voice`);
     if (!r.ok) throw new Error(`Azure TTS failed: ${r.status} ${(await r.text()).slice(0, 200)}`);
-    return Buffer.from(await r.arrayBuffer());
+    // stream: playback starts with the first bytes instead of after the whole clip
+    return r.body ? Readable.fromWeb(r.body as unknown as WebReadableStream) : Buffer.from(await r.arrayBuffer());
   }
 }

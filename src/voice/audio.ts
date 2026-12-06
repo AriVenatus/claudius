@@ -1,3 +1,5 @@
+import { Transform } from 'node:stream';
+
 /** Discord voice audio: 48 kHz, signed 16-bit little endian. Received audio is stereo, Azure sends mono. */
 export const RATE = 48000;
 
@@ -41,4 +43,17 @@ export function monoToStereo(pcm: Buffer): Buffer {
     out.writeInt16LE(s, i * 4 + 2);
   }
   return out;
+}
+
+/** monoToStereo for a stream: audio can play while Azure is still sending it. Keeps an odd trailing byte for the next chunk. */
+export function monoToStereoStream(): Transform {
+  let carry: Buffer = Buffer.alloc(0);
+  return new Transform({
+    transform(chunk: Buffer, _enc, done) {
+      const buf = carry.length ? Buffer.concat([carry, chunk]) : chunk;
+      const even = buf.length - (buf.length % 2);
+      carry = buf.subarray(even);
+      done(null, monoToStereo(buf.subarray(0, even)));
+    },
+  });
 }
