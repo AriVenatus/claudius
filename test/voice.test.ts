@@ -60,6 +60,7 @@ class FakeIO implements VoiceIO {
 function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; humans?: number } = {}) {
   const io = new FakeIO();
   const sent: (string | null)[] = [];
+  const sentTo: string[] = [];
   const state = { humans: o.humans ?? 1, connects: [] as string[] };
   const port: GuildPort = {
     id: 'g1',
@@ -76,11 +77,12 @@ function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; h
       state.connects.push(channelId);
       return io;
     },
-    async send(_c, text) {
+    async send(c, text) {
       sent.push(text);
+      sentTo.push(c);
     },
   };
-  return { port, io, sent, state };
+  return { port, io, sent, sentTo, state };
 }
 
 function voiceApp(opts: { mode?: 'wake' | 'always'; level?: 'low' | 'normal' | 'high' } = {}) {
@@ -128,7 +130,8 @@ describe('joining and leaving (asks 1, 2, 9)', () => {
     const v = voiceApp();
     const p = fakePort();
     expect(await v.app.voice.join(p.port, 'u', 'text1', null)).toEqual({ ok: true, channel: 'Lounge' });
-    expect(p.sent[0]).toMatch(/Lounge.*Claudius, geh raus.*Audio wird nie gespeichert/s);
+    expect(p.sent[0]).toMatch(/Claudius, geh raus.*kein Audio gespeichert/s);
+    expect(p.sentTo[0]).toBe('v1'); // the voice channel's own chat
     expect(v.app.voice.leave('g1')).toBe(true);
     expect(p.io.destroyed).toBe(true);
     expect(v.app.voice.leave('g1')).toBe(false);

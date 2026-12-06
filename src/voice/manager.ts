@@ -129,7 +129,9 @@ export class VoiceManager {
     this.live.set(port.id, { session, io, port, aloneSince: null });
     if (s.voice.announce) {
       const always = s.voice.mode === 'always' ? t(s.language, 'voice.announce.always') : '';
-      await port.send(textChannelId, t(s.language, 'voice.announce', { channel: target.name, always }), []).catch(() => {});
+      const text = t(s.language, 'voice.announce', { channel: target.name, always });
+      // into the voice channel's own chat, where the people listening see it; the calling channel if that fails
+      await port.send(target.id, text, []).catch(() => port.send(textChannelId, text, []).catch(() => {}));
     }
     return { ok: true, channel: target.name };
   }

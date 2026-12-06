@@ -155,7 +155,7 @@
   "profile.server": "Server",
   "profile.groupnotes": "Beiträge zu Gruppen-Notizen",
   "feat.groupNote": "Gruppen-Notiz (automatisch)",
-  "voice.announce": "🎙️ Bin in **{channel}** und höre zu. Sag „Claudius, …“, wenn du was willst, und „Claudius, geh raus“, wenn ich nerve.{always} Was ihr sagt, geht zur Abschrift an Groq; Audio wird nie gespeichert, merken tu ich mir nur Leute mit /optin.",
+  "voice.announce": "🎙️ Höre zu. „Claudius, …“ zum Fragen, „Claudius, geh raus“ zum Rauswerfen.{always} Abschrift über Groq, kein Audio gespeichert, gemerkt nur mit /optin.",
   "voice.joined": "Komme rein in **{channel}**.",
   "voice.left": "Bin raus aus dem Sprachkanal.",
   "voice.notin": "Ich bin gerade in keinem Sprachkanal.",
@@ -186,6 +186,6 @@
   "set.voice.male": "männlich",
   "set.voice.female": "weiblich",
   "voice.err.config": "⚠️ Voice-Einrichtung hakt ({detail}). Ein Admin muss die Schlüssel in der .env prüfen.",
-  "voice.announce.always": " Ich höre mit und melde mich auch ungefragt.",
+  "voice.announce.always": " Ich melde mich auch ungefragt.",
   "set.voice.unknown": "Azure kennt {voice} in deiner Region nicht. Ähnliche: {near}"
 }
