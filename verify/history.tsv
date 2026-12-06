@@ -125,3 +125,13 @@ ts	id	event	commit	hash	note	result
 2026-12-06T18:31:32Z	waived-scripts-demo-scenes-ts	waive	d15c911		dev tooling: demo renders replies to HTML for screenshots, smoke is the owner's live check; not shipped behaviour	waived
 2026-12-06T18:31:32Z	waived-scripts-smoke-ts	waive	d15c911		dev tooling: demo renders replies to HTML for screenshots, smoke is the owner's live check; not shipped behaviour	waived
 2026-12-06T18:31:32Z	waived-src-profile-ts	waive	d15c911		only sets the bot account's own name, avatar and banner from config files; no user data; send-only-on-change and retry are covered by test/profile.test.ts	waived
+2026-12-06T19:00:40Z	voice-lifecycle	add	499440f	a42d3d4c1863058b	A voice session in an empty channel ends within 2 minutes plus one 30 s check and destroys its connection exactly once; someone returning resets the clock; /leave always ends it	unchecked
+2026-12-06T19:00:40Z	voice-privacy-cost	add	499440f	c022fbbf8bb82471	In voice a non-opted speaker leaves no row, audio is never written to a file, a spent budget means 0 STT, 0 LLM and 0 TTS calls, wake mode without the wake word costs only STT, and STT/TTS are booked in the server's day	unchecked
+2026-12-06T19:00:40Z	waived-src-voice-stt-ts	waive	499440f		adapters that map our audio and text onto the Groq and Azure APIs; correctness is the vendor contract, checked live by npm run smoke; normLang and speakable are tested in test/voice.test.ts	waived
+2026-12-06T19:00:40Z	waived-src-voice-tts-ts	waive	499440f		adapters that map our audio and text onto the Groq and Azure APIs; correctness is the vendor contract, checked live by npm run smoke; normLang and speakable are tested in test/voice.test.ts	waived
+2026-12-06T19:00:40Z	waived-src-voice-discord-ts	waive	499440f		Discord voice glue (@discordjs/voice receive and player); the logic it feeds is covered by voice-privacy-cost and voice-lifecycle, and the live path is the owner's /join check	waived
+2026-12-06T19:00:40Z	waived-scripts-voice-probe-ts	waive	499440f		dev tool: offline check that the opus and DAVE libraries load and round-trip audio in memory	waived
+2026-12-06T19:00:40Z	voice-lifecycle	run	499440f	a42d3d4c1863058b	exit 0, 0.3 s	holds
+2026-12-06T19:00:40Z	voice-privacy-cost	run	499440f	c022fbbf8bb82471	exit 0, 0.8 s	holds
+2026-12-06T19:00:51Z	voice-lifecycle	mutate	499440f	a42d3d4c1863058b	killed 5, survived 25, invalid 0. 30 planted of 172 possible, seed 1. Report in verify/mutation/voice-lifecycle.txt	killed 5 of 30
+2026-12-06T19:01:04Z	voice-privacy-cost	mutate	499440f	c022fbbf8bb82471	killed 24, survived 16, invalid 0. 40 planted of 404 possible, seed 1. Report in verify/mutation/voice-privacy-cost.txt	killed 24 of 40

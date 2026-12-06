@@ -1,0 +1,75 @@
+$ npx vitest run test/voice.test.ts
+mutate voice-privacy-cost
+files src/voice/audio.ts, src/voice/manager.ts, src/voice/session.ts
+planted 40 of 404 possible edits (sampled, seed 1, at most 40).
+killed    24. The check failed on a planted defect.
+survived  16. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     24 of 40 caught of the defects that ran, 60%.
+
+survivors. Each is a defect the check did not notice.
+  src/voice/audio.ts:20  arithmetic: * becomes /
+  src/voice/manager.ts:31  word: 'not_in_voice' becomes 'no_keys'
+  src/voice/manager.ts:31  word: 'feature_off' becomes 'not_joinable'
+  src/voice/manager.ts:31  word: 'feature_off' becomes 'NFKD'
+  src/voice/manager.ts:53  word: 'post' becomes 'not_joinable'
+  src/voice/manager.ts:53  word: 'post' becomes 'feature_off'
+  src/voice/manager.ts:55  word: 'stt' becomes 'no_keys'
+  src/voice/manager.ts:55  word: 'stt' becomes 'not_found'
+  src/voice/session.ts:22  number: 10 becomes 11
+  src/voice/session.ts:59  word: 'en' becomes 'always'
+  src/voice/session.ts:136  word: 'user' becomes 'high'
+  src/voice/session.ts:139  word: 'gate' becomes 'en'
+  src/voice/session.ts:139  word: 'gate' becomes 'stt'
+  src/voice/session.ts:144  boolean: false becomes true
+  src/voice/session.ts:151  operand: delete && !this.closed
+  src/voice/session.ts:181  condition: !this.closed becomes true
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/voice/audio.ts:14  arithmetic: * becomes /. exit 1
+  killed    src/voice/audio.ts:15  number: 2 becomes 3. exit 1
+  killed    src/voice/audio.ts:17  arithmetic: * becomes /. exit 1
+  killed    src/voice/audio.ts:19  word: 'RIFF' becomes 'data'. exit 1
+  survived  src/voice/audio.ts:20  arithmetic: * becomes /
+  killed    src/voice/audio.ts:25  number: 16000 becomes 16001. exit 1
+  killed    src/voice/audio.ts:36  arithmetic: / becomes *. exit 1
+  killed    src/voice/audio.ts:39  number: 2 becomes 3. exit 1
+  killed    src/voice/audio.ts:40  number: 4 becomes 5. exit 1
+  killed    src/voice/audio.ts:41  number: 2 becomes 3. exit 1
+  survived  src/voice/manager.ts:31  word: 'not_in_voice' becomes 'no_keys'
+  survived  src/voice/manager.ts:31  word: 'feature_off' becomes 'not_joinable'
+  survived  src/voice/manager.ts:31  word: 'feature_off' becomes 'NFKD'
+  killed    src/voice/manager.ts:39  compare: === becomes !==. exit 1
+  survived  src/voice/manager.ts:53  word: 'post' becomes 'not_joinable'
+  survived  src/voice/manager.ts:53  word: 'post' becomes 'feature_off'
+  killed    src/voice/manager.ts:53  compare: > becomes >=. exit 1
+  survived  src/voice/manager.ts:55  word: 'stt' becomes 'no_keys'
+  survived  src/voice/manager.ts:55  word: 'stt' becomes 'not_found'
+  killed    src/voice/manager.ts:64  boolean: false becomes true. exit 1
+  killed    src/voice/manager.ts:65  word: 'no_keys' becomes 'not_found'. exit 1
+  killed    src/voice/manager.ts:68  condition: query becomes true. exit 1
+  killed    src/voice/manager.ts:74  condition: !target becomes false. exit 1
+  killed    src/voice/manager.ts:75  word: 'not_found' becomes 'feature_off'. exit 1
+  killed    src/voice/manager.ts:75  word: 'not_found' becomes 'NFKD'. exit 1
+  killed    src/voice/manager.ts:111  condition: !l becomes true. exit 1
+  killed    src/voice/manager.ts:121  condition: l.port.humansIn(l.session.channelId) > 0 becomes true. exit 1
+  killed    src/voice/session.ts:12  word: 'utf8' becomes 'de'. exit 1
+  survived  src/voice/session.ts:22  number: 10 becomes 11
+  survived  src/voice/session.ts:59  word: 'en' becomes 'always'
+  killed    src/voice/session.ts:121  condition: text === null becomes true. exit 1
+  survived  src/voice/session.ts:136  word: 'user' becomes 'high'
+  survived  src/voice/session.ts:139  word: 'gate' becomes 'en'
+  survived  src/voice/session.ts:139  word: 'gate' becomes 'stt'
+  killed    src/voice/session.ts:142  number: 1 becomes 0. exit 1
+  survived  src/voice/session.ts:144  boolean: false becomes true
+  survived  src/voice/session.ts:151  operand: delete && !this.closed
+  killed    src/voice/session.ts:178  word: 'en' becomes 'system'. exit 1
+  killed    src/voice/session.ts:180  word: 'tts' becomes 'always'. exit 1
+  survived  src/voice/session.ts:181  condition: !this.closed becomes true

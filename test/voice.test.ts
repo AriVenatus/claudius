@@ -418,3 +418,55 @@ describe('depth: voice control by voice, /voice status', () => {
     expect(v.tts.calls[0].text).toMatch(/only on servers/);
   });
 });
+
+describe('gaps found by planted defects', () => {
+  it('WAV header carries the right RIFF size', () => {
+    const wav = toWav16kMono(speech(1));
+    expect(wav.readUInt32LE(4)).toBe(wav.length - 8);
+  });
+
+  it('a gate answer that is not JSON means silence, and the gate is booked as purpose gate', async () => {
+    const v = await joined({ mode: 'always' });
+    v.stt.say('irgendwas');
+    v.fake.push('ja klar, sag was');
+    await v.session.utterance('a', 'Ari', speech());
+    expect(v.tts.calls).toHaveLength(0);
+    expect(usage(v.db, 'gate')).toBe(1);
+    expect(v.fake.calls[0].messages[1].role).toBe('user');
+  });
+
+  it('the gate sees at most the last 10 transcript lines', async () => {
+    const v = await joined({ mode: 'always' });
+    for (let n = 0; n < 12; n++) {
+      v.stt.say(`zeile ${n}`);
+      v.fake.push('{"speak": false}');
+      await v.session.utterance('a', 'Ari', speech());
+    }
+    expect(String(v.fake.calls.at(-1)!.messages[1].content).split('\n')).toHaveLength(10);
+    expect(v.session.transcript).toHaveLength(10);
+  });
+
+  it('leaving while the answer is being prepared plays nothing', async () => {
+    const v = await joined();
+    v.stt.say('Claudius, erzähl was');
+    v.fake.push(() => {
+      v.app.voice.leave('g1');
+      return 'Antwort';
+    });
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.io.played).toBe(0);
+    expect(v.tts.calls).toHaveLength(0);
+  });
+
+  it('leaving during text to speech plays nothing', async () => {
+    const v = await joined();
+    v.stt.say('Claudius, erzähl was');
+    const orig = v.tts.speak.bind(v.tts);
+    v.tts.speak = async (t, voice) => {
+      v.app.voice.leave('g1');
+      return orig(t, voice);
+    };
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.io.played).toBe(0);
+  });
+});

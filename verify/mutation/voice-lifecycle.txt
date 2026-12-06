@@ -1,0 +1,74 @@
+$ node --import tsx verify/voice.check.mjs
+mutate voice-lifecycle
+files src/voice/manager.ts
+planted 30 of 172 possible edits (sampled, seed 1, at most 30).
+killed    5. The check failed on a planted defect.
+survived  25. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     5 of 30 caught of the defects that ran, 16.7%.
+
+survivors. Each is a defect the check did not notice.
+  src/voice/manager.ts:31  word: 'not_in_voice' becomes 'not_joinable'
+  src/voice/manager.ts:31  word: 'not_in_voice' becomes 'feature_off'
+  src/voice/manager.ts:31  word: 'not_found' becomes 'not_in_voice'
+  src/voice/manager.ts:31  word: 'not_joinable' becomes 'not_found'
+  src/voice/manager.ts:31  word: 'feature_off' becomes 'not_joinable'
+  src/voice/manager.ts:33  word: 'NFKD' becomes 'no_keys'
+  src/voice/manager.ts:33  word: 'NFKD' becomes 'not_in_voice'
+  src/voice/manager.ts:38  condition: !q becomes true
+  src/voice/manager.ts:38  condition: !q becomes false
+  src/voice/manager.ts:53  word: 'post' becomes 'no_access'
+  src/voice/manager.ts:53  word: 'stt' becomes 'no_keys'
+  src/voice/manager.ts:53  word: 'stt' becomes 'no_access'
+  src/voice/manager.ts:55  word: 'stt' becomes 'feature_off'
+  src/voice/manager.ts:64  word: 'feature_off' becomes 'not_found'
+  src/voice/manager.ts:65  word: 'no_keys' becomes 'no_access'
+  src/voice/manager.ts:71  word: 'not_in_voice' becomes 'no_keys'
+  src/voice/manager.ts:71  word: 'not_in_voice' becomes 'no_access'
+  src/voice/manager.ts:74  condition: !target becomes true
+  src/voice/manager.ts:74  word: 'not_found' becomes 'not_in_voice'
+  src/voice/manager.ts:74  word: 'not_found' becomes 'not_joinable'
+  src/voice/manager.ts:75  word: 'not_found' becomes 'no_keys'
+  src/voice/manager.ts:75  word: 'not_found' becomes 'NFKD'
+  src/voice/manager.ts:76  condition: !target.botCanJoin becomes true
+  src/voice/manager.ts:76  condition: !target.botCanJoin becomes false
+  src/voice/manager.ts:79  compare: === becomes !==
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/voice/manager.ts:27  compare: < becomes <=. exit 1
+  killed    src/voice/manager.ts:27  compare: > becomes >=. exit 1
+  survived  src/voice/manager.ts:31  word: 'not_in_voice' becomes 'not_joinable'
+  survived  src/voice/manager.ts:31  word: 'not_in_voice' becomes 'feature_off'
+  survived  src/voice/manager.ts:31  word: 'not_found' becomes 'not_in_voice'
+  survived  src/voice/manager.ts:31  word: 'not_joinable' becomes 'not_found'
+  survived  src/voice/manager.ts:31  word: 'feature_off' becomes 'not_joinable'
+  survived  src/voice/manager.ts:33  word: 'NFKD' becomes 'no_keys'
+  survived  src/voice/manager.ts:33  word: 'NFKD' becomes 'not_in_voice'
+  survived  src/voice/manager.ts:38  condition: !q becomes true
+  survived  src/voice/manager.ts:38  condition: !q becomes false
+  survived  src/voice/manager.ts:53  word: 'post' becomes 'no_access'
+  survived  src/voice/manager.ts:53  word: 'stt' becomes 'no_keys'
+  survived  src/voice/manager.ts:53  word: 'stt' becomes 'no_access'
+  killed    src/voice/manager.ts:55  compare: < becomes <=. exit 1
+  survived  src/voice/manager.ts:55  word: 'stt' becomes 'feature_off'
+  killed    src/voice/manager.ts:55  compare: > becomes >=. exit 1
+  survived  src/voice/manager.ts:64  word: 'feature_off' becomes 'not_found'
+  survived  src/voice/manager.ts:65  word: 'no_keys' becomes 'no_access'
+  survived  src/voice/manager.ts:71  word: 'not_in_voice' becomes 'no_keys'
+  survived  src/voice/manager.ts:71  word: 'not_in_voice' becomes 'no_access'
+  survived  src/voice/manager.ts:74  condition: !target becomes true
+  survived  src/voice/manager.ts:74  word: 'not_found' becomes 'not_in_voice'
+  survived  src/voice/manager.ts:74  word: 'not_found' becomes 'not_joinable'
+  survived  src/voice/manager.ts:75  word: 'not_found' becomes 'no_keys'
+  survived  src/voice/manager.ts:75  word: 'not_found' becomes 'NFKD'
+  survived  src/voice/manager.ts:76  condition: !target.botCanJoin becomes true
+  survived  src/voice/manager.ts:76  condition: !target.botCanJoin becomes false
+  survived  src/voice/manager.ts:79  compare: === becomes !==
+  killed    src/voice/manager.ts:111  condition: !l becomes true. exit 1
