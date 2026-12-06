@@ -174,5 +174,8 @@
   "set.voice.gallery": "Listen to all voices: https://speech.microsoft.com/portal/voicegallery",
   "feat.voice": "Voice channels",
   "help.voice": "🎙️ Voice",
-  "help.voice.v": "/join · /leave · “@Claudius come to my channel”. In the channel: start with “Claudius, …”."
+  "help.voice.v": "/join · /leave · /voice · “@Claudius come to my channel”. In the channel: start with “Claudius, …”, “Claudius, leave”.",
+  "voice.status.in": "I'm in {channel}, for {minutes} min, heard {heard} s of speech.",
+  "voice.status.mode": "Mode: {mode}",
+  "voice.status.cost": "Voice cost today (speech to text, text to speech, gate): {cost}"
 }

@@ -40,7 +40,7 @@ export function memberInfo(i: Interaction): MemberInfo {
 
 const FEATURE_OF: Record<string, FeatureKey> = {
   timer: 'timers', stopwatch: 'timers', remind: 'timers', search: 'search', youtube: 'youtube', roastme: 'roastme',
-  quiz: 'quiz', poll: 'poll', dice: 'dice', coin: 'dice', pick: 'dice', summary: 'summary', join: 'voice', leave: 'voice',
+  quiz: 'quiz', poll: 'poll', dice: 'dice', coin: 'dice', pick: 'dice', summary: 'summary', join: 'voice', leave: 'voice', voice: 'voice',
 };
 const ADMIN_ONLY = new Set(['settings', 'stats', 'admin']);
 const ephemeral = { flags: MessageFlags.Ephemeral } as const;
@@ -236,6 +236,9 @@ async function command(i: ChatInputCommandInteraction, app: App, s: GuildSetting
       return void (await i.editReply(r.ok ? t(lang, 'voice.joined', { channel: r.channel }) : t(lang, `voice.err.${r.reason}`)));
     }
 
+    case 'voice':
+      return void (await i.reply({ content: voiceStatus(app, i.guildId, s, lang), ...ephemeral }));
+
     case 'leave':
       return void (await i.reply({ content: t(lang, i.guildId && app.voice.leave(i.guildId) ? 'voice.left' : 'voice.notin'), ...ephemeral }));
 
@@ -377,3 +380,16 @@ function statsEmbed(app: App, guildId: string | null, s: GuildSettings, owner: b
     );
 }
 
+
+/** /voice: where Claudius is, how he listens, and what voice cost today on this server. */
+export function voiceStatus(app: App, guildId: string | null, s: GuildSettings, lang: Lang): string {
+  const v = guildId ? app.voice.session(guildId) : undefined;
+  const cost = guildId
+    ? (app.db.prepare("SELECT COALESCE(SUM(cost_usd), 0) AS c FROM usage WHERE guild_id = ? AND day = ? AND purpose IN ('stt', 'tts', 'gate')").get(guildId, guildToday(app.db, guildId)) as { c: number }).c
+    : 0;
+  return [
+    v ? t(lang, 'voice.status.in', { channel: `<#${v.channelId}>`, minutes: String(Math.round((Date.now() - v.startedAt) / 60_000)), heard: String(Math.round(v.heardSeconds)) }) : t(lang, 'voice.notin'),
+    t(lang, 'voice.status.mode', { mode: t(lang, s.voice.mode === 'always' ? 'set.voice.always' : 'set.voice.wake') }),
+    t(lang, 'voice.status.cost', { cost: usd(cost, lang, cost > 0 && cost < 1 ? 4 : 2) }),
+  ].join('\n');
+}

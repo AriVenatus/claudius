@@ -3,6 +3,7 @@ import type { Chat } from '../chat.js';
 import type { DB } from '../db/index.js';
 import { ConfigError, CostLimitError, type Router } from '../llm/index.js';
 import { getSettings, type GuildSettings } from '../settings.js';
+import type { VoiceControl } from '../tools/index.js';
 import type { VideoResult } from '../tools/web.js';
 import { seconds, toWav16kMono } from './audio.js';
 import type { STT } from './stt.js';
@@ -41,6 +42,8 @@ export interface VoiceEnv {
   tts: TTS;
   /** Posts to the session's text channel (links and videos that cannot be spoken). */
   post(text: string | null, videos: VideoResult[]): Promise<void>;
+  /** Lets a speaker move or dismiss Claudius by voice ("Claudius, geh raus"). Optional seam. */
+  control?: (userId: string) => VoiceControl;
 }
 
 const GATE = {
@@ -67,6 +70,9 @@ export class VoiceSession {
   private responding = false;
   private sinceSpoke = 0;
   closed = false;
+  readonly startedAt = Date.now();
+  /** Seconds of speech heard, for /voice. */
+  heardSeconds = 0;
 
   constructor(
     private env: VoiceEnv,
@@ -101,6 +107,7 @@ export class VoiceSession {
       if (e instanceof CostLimitError) return; // budget spent: no Whisper call, Claudius stays quiet
       throw e;
     }
+    this.heardSeconds += sec;
     const t = await this.env.stt.transcribe(toWav16kMono(pcm48stereo));
     this.env.llm.book({ guildId: this.guildId, userId, purpose: 'stt' }, this.env.stt.model, sttCost(sec), sec);
     if (!t.text) return;
@@ -156,7 +163,10 @@ export class VoiceSession {
   }
 
   private async respond(p: Pending) {
-    const r = await this.env.chat.handle({ userId: p.userId, userName: p.userName, guildId: this.guildId, channelId: this.textChannelId, text: p.text, voice: true });
+    const r = await this.env.chat.handle(
+      { userId: p.userId, userName: p.userName, guildId: this.guildId, channelId: this.textChannelId, text: p.text, voice: true },
+      { voice: this.env.control?.(p.userId) },
+    );
     this.sinceSpoke = 0;
     const links = /https?:\/\//.test(r.text);
     if (links || r.videos.length) await this.env.post(links ? r.text : null, r.videos);

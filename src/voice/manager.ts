@@ -81,7 +81,25 @@ export class VoiceManager {
 
     let session: VoiceSession | undefined;
     const io = await port.connect(target.id, () => session);
-    session = new VoiceSession({ ...this.env, ...this.speech, post: (text, videos) => port.send(textChannelId, text, videos) }, port.id, target.id, textChannelId, io);
+    session = new VoiceSession(
+      {
+        ...this.env,
+        ...this.speech,
+        post: (text, videos) => port.send(textChannelId, text, videos),
+        // spoken "geh raus" / "komm in Kanal X": same rules as the chat tools, with the speaker as the asker
+        control: (userId) => ({
+          join: async (q) => {
+            const r = await this.join(port, userId, textChannelId, q);
+            return r.ok ? `Moved to voice channel "${r.channel}".` : `Could not move: ${r.reason}.`;
+          },
+          leave: async () => (this.leave(port.id) ? 'Left the voice channel.' : 'Not in a voice channel.'),
+        }),
+      },
+      port.id,
+      target.id,
+      textChannelId,
+      io,
+    );
     this.live.set(port.id, { session, io, port, aloneSince: null });
     if (s.voice.announce) await port.send(textChannelId, t(s.language, 'voice.announce', { channel: target.name }), []).catch(() => {});
     return { ok: true, channel: target.name };

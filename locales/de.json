@@ -174,5 +174,8 @@
   "set.voice.gallery": "Alle Stimmen anhören: https://speech.microsoft.com/portal/voicegallery",
   "feat.voice": "Sprachkanal (Voice)",
   "help.voice": "🎙️ Sprachkanal",
-  "help.voice.v": "/join · /leave · „@Claudius komm zu mir“. Im Kanal: „Claudius, …“ ansprechen."
+  "help.voice.v": "/join · /leave · /voice · „@Claudius komm zu mir“. Im Kanal: „Claudius, …“ ansprechen, „Claudius, geh raus“.",
+  "voice.status.in": "Ich bin in {channel}, seit {minutes} min, habe {heard} s Sprache gehört.",
+  "voice.status.mode": "Modus: {mode}",
+  "voice.status.cost": "Voice-Kosten heute (Spracherkennung, Sprachausgabe, Gate): {cost}"
 }

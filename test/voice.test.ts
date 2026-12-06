@@ -367,3 +367,54 @@ describe('privacy and cost in voice (asks 10, 11, 13-15)', () => {
     for (const f of readdirSync(dir)) expect(readFileSync(new URL(f, dir), 'utf8')).not.toMatch(/\b(writeFile|createWriteStream|appendFile|mkdtemp)\b/);
   });
 });
+
+describe('depth: voice control by voice, /voice status', () => {
+  it('"Claudius, geh raus" said in the channel makes him leave', async () => {
+    const v = await joined();
+    v.stt.say('Claudius, geh raus');
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'leave_voice', args: {} }] });
+    v.fake.push('Tschüss.');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.app.voice.session('g1')).toBeUndefined();
+    expect(v.io.destroyed).toBe(true);
+    expect(v.tts.calls).toHaveLength(0); // closed: no reply into a channel he already left
+  });
+
+  it('"Claudius, komm in Kanal Gaming" moves him, with the speaker as the asker', async () => {
+    const v = await joined();
+    v.stt.say('Claudius, komm in Kanal Gaming');
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'join_voice', args: { channel: 'Gaming' } }] });
+    v.fake.push('Bin da.');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.state.connects).toEqual(['v1', 'v2']);
+    expect(v.app.voice.session('g1')?.channelId).toBe('v2');
+  });
+
+  it('/voice shows channel, mode and today\'s voice cost', async () => {
+    const { voiceStatus } = await import('../src/commands/handlers.js');
+    const { getSettings } = await import('../src/settings.js');
+    const v = await joined();
+    v.stt.say('Claudius, hallo');
+    await v.session.utterance('u', 'Ari', speech(2));
+    const text = voiceStatus(v.app, 'g1', getSettings(v.db, 'g1'), 'de');
+    expect(text).toMatch(/Ich bin in <#v1>, seit 0 min, habe 2 s Sprache gehört/);
+    expect(text).toMatch(/Modus: Weckwort/);
+    expect(text).toMatch(/Voice-Kosten heute .*: 0,0\d{3}\s\$/);
+    expect(voiceStatus(makeApp().app, 'g1', getSettings(v.db, 'g1'), 'en')).toMatch(/not in a voice channel/);
+  });
+
+  it('cut test: without the control seam, voice still answers and nothing moves', async () => {
+    const v = voiceApp();
+    const p = fakePort();
+    (v.app.voice as any).join = VoiceManager.prototype.join; // unchanged manager
+    await v.app.voice.join(p.port, 'u', 'text1', null);
+    const s = v.app.voice.session('g1')!;
+    (s as any).env.control = undefined;
+    v.stt.say('Claudius, geh raus');
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'leave_voice', args: {} }] });
+    v.fake.push((req) => String(req.messages.at(-1)?.content));
+    await s.utterance('u', 'Ari', speech());
+    expect(v.app.voice.session('g1')).toBeDefined();
+    expect(v.tts.calls[0].text).toMatch(/only on servers/);
+  });
+});

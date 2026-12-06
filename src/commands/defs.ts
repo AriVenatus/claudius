@@ -51,6 +51,7 @@ export const COMMANDS = [
   cmd('join', 'join', 'Claudius joins your voice channel', 'Claudius kommt in deinen Sprachkanal')
     .addChannelOption((o) => o.setName('channel').setNameLocalization('de', 'kanal').setDescription('another voice channel (default: yours)').setDescriptionLocalization('de', 'anderer Sprachkanal (Standard: deiner)').addChannelTypes(ChannelType.GuildVoice)),
   cmd('leave', 'leave', 'Claudius leaves the voice channel', 'Claudius verlässt den Sprachkanal'),
+  cmd('voice', 'voice', 'Voice status: channel, mode, time and cost today', 'Voice-Status: Kanal, Modus, Zeit und Kosten heute'),
   cmd('help', 'hilfe', 'What Claudius can do', 'Was Claudius alles kann'),
   // Hidden from members by default; server owners can also show them to the admin role under Server Settings > Integrations.
   cmd('settings', 'einstellungen', '(admin) Configure Claudius', '(Admin) Claudius einstellen').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
