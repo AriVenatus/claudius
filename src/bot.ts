@@ -49,7 +49,7 @@ export async function onMessage(msg: Message, app: App, botId: string): Promise<
   if (msg.author.bot || !msg.content || !(await isAddressed(msg, botId))) return;
   if (app.memory.isBanned(msg.author.id, msg.guildId)) return;
   const s = getSettings(app.db, msg.guildId);
-  if (!msg.guildId && !dmEnabled(app.db)) return void (await msg.reply(t(s.language, 'err.dmoff')).catch(() => {}));
+  if (!msg.guildId && !dmEnabled(app.db)) return; // DMs off: stay silent
   const parentId = msg.channel.isThread() ? msg.channel.parentId : null;
   const allowed = chatAllowed(s, parentId ?? msg.channelId);
   if (allowed !== 'ok') return;

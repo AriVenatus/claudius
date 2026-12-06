@@ -1,6 +1,6 @@
 {
   "err.admin": "Only admins can do that.",
-  "err.dmoff": "Direct messages are switched off for me right now. Talk to me on the server. /profile and /forget still work here.",
+  "err.dmoff": "Direct messages are switched off for me right now. /profile and /forget still work.",
   "err.banned": "You are blocked from using Claudius here.",
   "err.cost": "I've used up today's budget. Back tomorrow. 💸",
   "err.feature": "That feature is turned off on this server.",

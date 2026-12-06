@@ -1,6 +1,6 @@
 {
   "err.admin": "Das dürfen nur Admins.",
-  "err.dmoff": "Direktnachrichten sind bei mir gerade ausgeschaltet. Schreib mir auf dem Server. /profil und /vergiss gehen auch hier.",
+  "err.dmoff": "Direktnachrichten sind bei mir gerade ausgeschaltet. /profil und /vergiss gehen trotzdem.",
   "err.banned": "Du bist für Claudius hier gesperrt.",
   "err.cost": "Mein Tagesbudget ist aufgebraucht. Morgen wieder. 💸",
   "err.feature": "Diese Funktion ist auf diesem Server ausgeschaltet.",
