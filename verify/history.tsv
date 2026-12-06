@@ -115,3 +115,13 @@ ts	id	event	commit	hash	note	result
 2026-12-05T00:43:22Z	chat-limits	sync	dfea0f5	962c946e72ef2761	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds
 2026-12-05T00:43:22Z	timer-parsing	sync	dfea0f5	be922d4c596bb97e	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds
 2026-12-05T00:43:22Z	timers-model	sync	dfea0f5	be922d4c596bb97e	read the round-3 diff: style-only profile, DM updates limited to insults/language, hardened name filter and group-note toggle, dated memories, server-scoped admin view, provider errors as ConfigError, more reminder formats; checks rerun green	holds
+2026-12-06T18:31:14Z	privacy-isolation	run	d15c911	090af799e258eff9	exit 0, 0.7 s	holds
+2026-12-06T18:31:14Z	admin-gate	run	d15c911	b4f5c138a74f9fd7	exit 0, 1 s	holds
+2026-12-06T18:31:15Z	chat-limits	run	d15c911	82de2df01e384740	exit 0, 0.8 s	holds
+2026-12-06T18:31:22Z	privacy-isolation	sync	d15c911	090af799e258eff9	read 4e07924..d15c911: usage day now in server time zone, usage user_id still only for opted-in (new round-4 test); no change to what a prompt may contain	holds
+2026-12-06T18:31:22Z	admin-gate	sync	d15c911	b4f5c138a74f9fd7	read c6b9d9b/cffbda2: new owner-only dm toggle in settingsUi and DM gate in handlers; admin check unchanged, owner check tested in settings-ui 'DM switch'	holds
+2026-12-06T18:31:22Z	chat-limits	sync	d15c911	82de2df01e384740	read 4e07924: cost limit counts the server-local day via guildToday; limit check and in-flight reservation unchanged, tested in chat.test 'counts the day in the server time zone'	holds
+2026-12-06T18:31:32Z	waived-scripts-demo-ts	waive	d15c911		dev tooling: demo renders replies to HTML for screenshots, smoke is the owner's live check; not shipped behaviour	waived
+2026-12-06T18:31:32Z	waived-scripts-demo-scenes-ts	waive	d15c911		dev tooling: demo renders replies to HTML for screenshots, smoke is the owner's live check; not shipped behaviour	waived
+2026-12-06T18:31:32Z	waived-scripts-smoke-ts	waive	d15c911		dev tooling: demo renders replies to HTML for screenshots, smoke is the owner's live check; not shipped behaviour	waived
+2026-12-06T18:31:32Z	waived-src-profile-ts	waive	d15c911		only sets the bot account's own name, avatar and banner from config files; no user data; send-only-on-change and retry are covered by test/profile.test.ts	waived
