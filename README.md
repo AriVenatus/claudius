@@ -139,7 +139,7 @@ Prefix a model with `anthropic:` (for example `anthropic:claude-haiku-4-5`) to u
 | `/stats` | Admin: usage and cost. |
 | `/admin mute\|unmute\|ban\|unban` | Admin moderation. |
 
-You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find me a lofi video"*, *"remind me at 18:00 to take out the trash"*, *"tell Ben to come online"* (pings Ben with that message, in the channel you name, else the default channel from `/settings`, Permissions, else where you asked).
+You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find me a lofi video"*, *"remind me at 18:00 to take out the trash"*, *"tell Ben to come online"* (pings Ben with that message in a normal text channel: the one you name, else the default channel from `/settings`, Permissions, else where you asked; never in a voice channel's chat).
 
 ## Voice
 

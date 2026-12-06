@@ -135,7 +135,8 @@ export class VoiceManager {
             members: () => port.members(),
             channels: () => port.textChannels(userId),
             defaultChannelId: getSettings(this.env.db, port.id).permissions.messageChannelId,
-            currentChannelId: session!.channelId,
+            // the text channel he was called from, never the voice channel's own chat
+            currentChannelId: textChannelId,
             post: (channelId, text, mention) => port.send(channelId, text, [], mention),
           }),
       },

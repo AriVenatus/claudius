@@ -75,7 +75,7 @@ function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; h
     voiceChannelOf: () => (o.askerIn === undefined ? 'v1' : o.askerIn),
     humansIn: () => state.humans,
     members: () => [{ id: 'ben1', names: ['Ben', 'benni_99'] }, { id: 'bea', names: ['Bea'] }, { id: 'u', names: ['Ari'] }],
-    textChannels: () => [{ id: 'c-allg', name: 'allgemein' }, { id: 'c-zock', name: '🎮 zocken' }, { id: 'v1', name: 'Lounge' }],
+    textChannels: () => [{ id: 'c-allg', name: 'allgemein' }, { id: 'c-zock', name: '🎮 zocken' }, { id: 'text1', name: 'bot-chat' }],
     async connect(channelId) {
       state.connects.push(channelId);
       return io;
@@ -743,7 +743,7 @@ describe('message_user: "Claudius, schreib Ben ..."', () => {
     v.fake.push('Hab ihm Bescheid gesagt.');
     await v.session.utterance('u', 'Ari', speech());
     expect(v.sent.at(-1)).toBe('<@ben1> komm mal online, wir warten everyone');
-    expect(v.sentTo.at(-1)).toBe('v1');
+    expect(v.sentTo.at(-1)).toBe('text1'); // the text channel he was called from, not the voice chat
     expect(v.mentions.at(-1)).toBe('ben1');
     expect(v.sent.at(-1)).not.toMatch(/Ari/);
   });
@@ -762,7 +762,7 @@ describe('message_user: "Claudius, schreib Ben ..."', () => {
     let now = 1_000_000;
     const posted: string[] = [];
     const m = (banned = false, requesterId = 'spammer') =>
-      makeMessenger({ guildId: 'gx', requesterId, banned, members: () => [{ id: 'ben', names: ['Ben'] }], channels: () => [], defaultChannelId: null, currentChannelId: 'here', post: async (_c, t) => void posted.push(t), now: () => now });
+      makeMessenger({ guildId: 'gx', requesterId, banned, members: () => [{ id: 'ben', names: ['Ben'] }], channels: () => [{ id: 'here', name: 'here' }], defaultChannelId: null, currentChannelId: 'here', post: async (_c, t) => void posted.push(t), now: () => now });
     for (let n = 0; n < MESSAGES_PER_HOUR; n++) expect(await m().send('Ben', `hi ${n}`)).toBe('Sent to Ben in <#here>.');
     expect(await m().send('Ben', 'one more')).toMatch(/Limit reached/);
     expect(await m(false, 'someone-else').send('Ben', 'hi')).toBe('Sent to Ben in <#here>.');
@@ -789,7 +789,7 @@ describe('message_user channels', () => {
       await v.session.utterance('u', 'Ari', speech());
       return v.sentTo.at(-1);
     };
-    expect(await say({ user: 'Ben', text: 'hi' })).toBe('v1'); // voice chat
+    expect(await say({ user: 'Ben', text: 'hi' })).toBe('text1'); // where he was called from, never the voice chat
     setSetting(v.db, 'g1', 'permissions.messageChannelId', 'c-allg');
     expect(await say({ user: 'Ben', text: 'hi' })).toBe('c-allg');
     expect(await say({ user: 'Ben', text: 'hi', channel: '#zocken' })).toBe('c-zock');
@@ -829,5 +829,16 @@ describe('a join with another question keeps the answer', () => {
     v.fake.push('Bayern hat gestern 3:1 gegen Dortmund gewonnen, Kane mit zwei Toren.');
     const r = await v.app.chat.handle({ userId: 'u', userName: 'Ari', guildId: 'g1', channelId: 't', text: 'komm zu mir und sag wer gewonnen hat' }, { voice: control, react: async () => {} });
     expect(r.text).toBe('Bayern hat gestern 3:1 gegen Dortmund gewonnen, Kane mit zwei Toren.');
+  });
+});
+
+describe('message_user never posts into a voice chat', () => {
+  it('called from a voice chat with no default set: says so instead of posting', async () => {
+    const { makeMessenger } = await import('../src/tools/messenger.js');
+    const posted: string[] = [];
+    const m = makeMessenger({ guildId: 'gy', requesterId: 'r', banned: false, members: () => [{ id: 'ben', names: ['Ben'] }], channels: () => [{ id: 'allg', name: 'allgemein' }], defaultChannelId: null, currentChannelId: 'voice-chat', post: async (c) => void posted.push(c) });
+    expect(await m.send('Ben', 'hi')).toMatch(/No normal text channel/);
+    expect(await m.send('Ben', 'hi', 'allgemein')).toBe('Sent to Ben in <#allg>.');
+    expect(posted).toEqual(['allg']);
   });
 });

@@ -139,7 +139,7 @@ Mit dem Präfix `anthropic:` (z. B. `anthropic:claude-haiku-4-5`) läuft das Mod
 | `/stats` | Admin: Nutzung und Kosten. |
 | `/admin mute\|unmute\|ban\|unban` | Moderation für Admins. |
 
-Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer für die Pizza“*, *„such mir ein Lofi-Video“*, *„erinner mich um 18:00 an den Müll“*, *„schreib Ben, dass er online kommen soll“* (pingt Ben mit der Nachricht, im genannten Channel, sonst im Standard-Channel aus `/einstellungen`, Rechte, sonst dort, wo du gefragt hast).
+Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer für die Pizza“*, *„such mir ein Lofi-Video“*, *„erinner mich um 18:00 an den Müll“*, *„schreib Ben, dass er online kommen soll“* (pingt Ben mit der Nachricht in einem normalen Text-Channel: im genannten, sonst im Standard-Channel aus `/einstellungen`, Rechte, sonst dort, wo du gefragt hast; nie im Chat eines Sprachkanals).
 
 ## Voice
 

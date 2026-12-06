@@ -55,13 +55,15 @@ export function makeMessenger(o: {
     async send(user, text, channel) {
       if (o.banned) return 'Not allowed for this user.';
       const visible = o.channels();
-      let channelId = o.defaultChannelId && visible.some((c) => c.id === o.defaultChannelId) ? o.defaultChannelId : o.currentChannelId;
+      // only normal text channels: a named one, else the default from /settings, else where the request came from
+      let channelId: string | undefined = [o.defaultChannelId, o.currentChannelId].find((id) => id && visible.some((c) => c.id === id)) ?? undefined;
       if (channel) {
         const q = norm(channel.replace(/^#/, ''));
         const named = visible.find((c) => norm(c.name) === q) ?? (q.length >= 3 ? visible.find((c) => norm(c.name).includes(q)) : undefined);
         if (!named) return `No text channel called "${channel}" that this user can see.`;
         channelId = named.id;
       }
+      if (!channelId) return 'No normal text channel to post in: name one, or set a default channel in /settings, Permissions.';
       const hit = findMember(o.members(), user);
       if (!hit) return `No server member called "${user}".`;
       if (Array.isArray(hit)) return `Several members match "${user}": ${hit.map((m) => m.names[0]).join(', ')}. Ask which one.`;

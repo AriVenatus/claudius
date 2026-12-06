@@ -23,13 +23,13 @@ const SILENCE_MS = 600;
 export const guildMembers = (guild: Guild): MemberRef[] =>
   [...guild.members.cache.values()].filter((m) => !m.user.bot).map((m) => ({ id: m.id, names: [m.displayName, m.user.username, m.user.globalName ?? ''].filter(Boolean) }));
 
-/** Text channels (and voice channel chats) a member can read and Claudius can write in. */
+/** Normal text channels (no voice channel chats) a member can read and Claudius can write in. */
 export const textChannelsFor = (guild: Guild, userId: string): ChannelRef[] => {
   const member = guild.members.cache.get(userId);
   const me = guild.members.me;
   if (!member || !me) return [];
   return [...guild.channels.cache.values()]
-    .filter((c) => (c.type === ChannelType.GuildText || c.type === ChannelType.GuildVoice) && c.permissionsFor(member).has(PermissionFlagsBits.ViewChannel) && c.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]))
+    .filter((c) => c.type === ChannelType.GuildText && c.permissionsFor(member).has(PermissionFlagsBits.ViewChannel) && c.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]))
     .map((c) => ({ id: c.id, name: c.name }));
 };
 
