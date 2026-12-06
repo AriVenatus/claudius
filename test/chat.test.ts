@@ -7,12 +7,12 @@ import { makeApp, msg } from './helpers.js';
 const base = { lang: 'de' as const, personaOverride: null, userName: 'Ari', optedIn: true, facts: [], episodes: [], groupNote: '', now: new Date(0), timezone: 'Europe/Berlin' };
 
 describe('mirroring and hard limits', () => {
-  it('a cheeky profile asks for banter, a polite one forbids insults', () => {
+  it('a cheeky profile asks for banter, a polite one stays friendly until insulted', () => {
     const cheeky = buildSystemPrompt({ ...base, profile: { tone: 'frech, flucht viel', insults: 'often' } });
     const polite = buildSystemPrompt({ ...base, profile: { insults: 'never' } });
     expect(cheeky).toMatch(/Tease back/);
     expect(cheeky).toContain('frech, flucht viel');
-    expect(polite).toMatch(/no insults/);
+    expect(polite).toMatch(/Stay friendly, unless they start insulting you/);
     expect(polite).not.toMatch(/Tease back/);
     expect(mirrorInstruction({})).toBe('');
   });
