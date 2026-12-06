@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CostLimitError } from '../src/llm/index.js';
+import { CostLimitError, guildToday, today } from '../src/llm/index.js';
 import { buildSystemPrompt, HARD_LIMITS, mirrorInstruction } from '../src/prompt.js';
 import { setSetting } from '../src/settings.js';
 import { makeApp, msg } from './helpers.js';
@@ -91,7 +91,26 @@ describe('daily cost limit', () => {
   it('blocks the next call once today\'s spend reaches the limit, per guild', async () => {
     const { app, db } = makeApp();
     setSetting(db, 'g1', 'limits.dailyCostUsd', 0.5);
-    db.prepare("INSERT INTO usage(guild_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES('g1','x','chat',0,0,0.5,?,0)").run(new Date().toISOString().slice(0, 10));
+    db.prepare("INSERT INTO usage(guild_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES('g1','x','chat',0,0,0.5,?,0)").run(guildToday(db, 'g1'));
+    await expect(app.chat.handle(msg('u', 'hi', 'g1'))).rejects.toBeInstanceOf(CostLimitError);
+    await expect(app.chat.handle(msg('u', 'hi', 'g2'))).resolves.toBeTruthy();
+  });
+
+  it('counts the day in the server time zone, so the limit resets at local midnight', async () => {
+    // 23:30 UTC is already the next day in Berlin
+    expect(today('Europe/Berlin', new Date(Date.UTC(2026, 11, 5, 23, 30)))).toBe('2026-12-06');
+    expect(today('UTC', new Date(Date.UTC(2026, 11, 5, 23, 30)))).toBe('2026-12-05');
+    const { app, db } = makeApp();
+    setSetting(db, 'g1', 'timezone', 'Pacific/Kiritimati'); // UTC+14: always a different day than UTC-11
+    setSetting(db, 'g2', 'timezone', 'Pacific/Pago_Pago');
+    await app.chat.handle(msg('u', 'hi', 'g1'));
+    const day = (db.prepare("SELECT day FROM usage WHERE guild_id = 'g1'").get() as { day: string }).day;
+    expect(day).toBe(today('Pacific/Kiritimati'));
+    // spend booked on Kiritimati's today blocks g1, but the same date is not "today" in Pago Pago
+    setSetting(db, 'g1', 'limits.dailyCostUsd', 0.5);
+    setSetting(db, 'g2', 'limits.dailyCostUsd', 0.5);
+    db.prepare("INSERT INTO usage(guild_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES(?,'x','chat',0,0,0.5,?,0)").run('g1', day);
+    db.prepare("INSERT INTO usage(guild_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES(?,'x','chat',0,0,0.5,?,0)").run('g2', day);
     await expect(app.chat.handle(msg('u', 'hi', 'g1'))).rejects.toBeInstanceOf(CostLimitError);
     await expect(app.chat.handle(msg('u', 'hi', 'g2'))).resolves.toBeTruthy();
   });

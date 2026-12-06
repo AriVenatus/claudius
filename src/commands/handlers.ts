@@ -13,7 +13,7 @@ import {
 import type { App } from '../app.js';
 import { addQuizPoint, makeQuiz, pollFromSentence, quizTop, roast, splitOptions, summarize } from '../fun.js';
 import { languageName, t, usd, type Lang } from '../i18n.js';
-import { ConfigError, CostLimitError } from '../llm/index.js';
+import { ConfigError, CostLimitError, guildToday } from '../llm/index.js';
 import type { Profile } from '../memory.js';
 import { canManageUser, chatAllowed, isAdmin, type MemberInfo } from '../permissions.js';
 import { getSettings, setSetting, type FeatureKey, type GuildSettings } from '../settings.js';
@@ -340,7 +340,7 @@ function profileEmbed(app: App, userId: string, name: string, lang: Lang, onlyPl
 }
 
 function statsEmbed(app: App, guildId: string | null, s: GuildSettings, owner: boolean) {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = guildToday(app.db, guildId);
   const rows = app.db
     .prepare('SELECT model, purpose, COUNT(*) AS calls, SUM(input_tokens) AS i, SUM(output_tokens) AS o, SUM(cost_usd) AS c FROM usage WHERE guild_id IS ? AND day = ? GROUP BY model, purpose')
     .all(guildId, day) as { model: string; purpose: string; calls: number; i: number; o: number; c: number }[];

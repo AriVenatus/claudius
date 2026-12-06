@@ -98,15 +98,15 @@ describe('/settings modals validate input', () => {
 describe('limits view shows cost', () => {
   it('today and total, per server, small amounts not rounded to zero', async () => {
     const { categoryView } = await import('../src/commands/settingsUi.js');
-    const { today } = await import('../src/llm/index.js');
+    const { guildToday } = await import('../src/llm/index.js');
     const { app } = makeApp();
     const add = (g: string, usd: number, day: string) =>
       app.db.prepare("INSERT INTO usage(guild_id, user_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES(?, 'u', 'm', 'chat', 1, 1, ?, ?, 0)").run(g, usd, day);
-    add('g1', 0.0123, today());
+    add('g1', 0.0123, guildToday(app.db, 'g1'));
     add('g1', 2, '2020-01-01');
-    add('g2', 5, today()); // other server: not counted
+    add('g2', 5, guildToday(app.db, 'g2')); // other server: not counted
     const text = categoryView(app, 'g1', 'limits', 'en', false).embeds[0].data.description!;
-    expect(text).toContain('Cost today (UTC): **$0.0123**');
+    expect(text).toContain('Cost today: **$0.0123**');
     expect(text).toContain('Cost in total: **$2.01**');
   });
 });

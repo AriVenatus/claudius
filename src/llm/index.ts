@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { DB } from '../db/index.js';
+import { getSettings } from '../settings.js';
 import { AnthropicLLM } from './anthropic.js';
 import { FakeLLM } from './fake.js';
 import { OpenAICompatible } from './openai.js';
@@ -32,9 +33,13 @@ export function costUsd(model: string, input: number, output: number): number {
   return (input * pin + output * pout) / 1e6;
 }
 
-export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+/** Today's date (YYYY-MM-DD) in a time zone: the daily limit resets at local midnight. */
+export function today(timeZone = 'UTC', now = new Date()): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
+
+/** Today in the server's configured time zone (DMs use the 'dm' settings). */
+export const guildToday = (db: DB, guildId: string | null) => today(getSettings(db, guildId).timezone);
 
 export function spentTotal(db: DB, guildId: string | null): number {
   return (db.prepare('SELECT COALESCE(SUM(cost_usd), 0) AS s FROM usage WHERE guild_id IS ?').get(guildId) as { s: number }).s;
@@ -42,7 +47,7 @@ export function spentTotal(db: DB, guildId: string | null): number {
 
 export function spentToday(db: DB, guildId: string | null): number {
   return (
-    db.prepare('SELECT COALESCE(SUM(cost_usd), 0) AS s FROM usage WHERE guild_id IS ? AND day = ?').get(guildId, today()) as {
+    db.prepare('SELECT COALESCE(SUM(cost_usd), 0) AS s FROM usage WHERE guild_id IS ? AND day = ?').get(guildId, guildToday(db, guildId)) as {
       s: number;
     }
   ).s;
@@ -75,9 +80,10 @@ export class Router {
   ): Promise<ChatResponse> {
     // Calls still running count with a worst-case estimate, so parallel requests cannot overshoot the limit much.
     const key = ctx.guildId ?? 'dm';
+    const day = guildToday(this.db, ctx.guildId);
     if (spentToday(this.db, ctx.guildId) + (this.inFlight.get(key) ?? 0) >= ctx.limitUsd) throw new CostLimitError('daily cost limit reached');
     // DMs share one budget, so one person may use at most a quarter of it per day (kept in RAM, not stored)
-    const dmKey = !ctx.guildId && ctx.userId ? `${today()}:${ctx.userId}` : null;
+    const dmKey = !ctx.guildId && ctx.userId ? `${day}:${ctx.userId}` : null;
     if (dmKey && (this.dmSpent.get(dmKey) ?? 0) >= ctx.limitUsd / 4) throw new CostLimitError('daily DM limit per user reached');
     let llm: LLM | undefined;
     let model = req.model;
@@ -108,7 +114,7 @@ export class Router {
     // usage keeps the user id only for opted-in users; everyone else is counted anonymously
     const optedIn = ctx.userId && this.db.prepare('SELECT 1 FROM users WHERE id = ? AND opted_in = 1').get(ctx.userId);
     if (dmKey) {
-      if (![...this.dmSpent.keys()].every((k) => k.startsWith(today()))) this.dmSpent.clear();
+      if (![...this.dmSpent.keys()].every((k) => k.startsWith(day))) this.dmSpent.clear();
       this.dmSpent.set(dmKey, (this.dmSpent.get(dmKey) ?? 0) + costUsd(model, res.usage.input, res.usage.output));
     }
     this.db
@@ -116,7 +122,7 @@ export class Router {
         'INSERT INTO usage(guild_id, user_id, model, purpose, input_tokens, output_tokens, cost_usd, day, created_at) VALUES(?,?,?,?,?,?,?,?,?)',
       )
       .run(ctx.guildId, optedIn ? ctx.userId : null, model, ctx.purpose, res.usage.input, res.usage.output,
-        costUsd(model, res.usage.input, res.usage.output), today(), Date.now());
+        costUsd(model, res.usage.input, res.usage.output), day, Date.now());
     return res;
   }
 }

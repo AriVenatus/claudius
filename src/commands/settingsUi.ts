@@ -125,7 +125,7 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
       break;
     case 'limits':
       e.setDescription(
-        `${t(lang, 'set.limits.desc', { limit: usd(s.limits.dailyCostUsd, lang) })}\n\n` +
+        `${t(lang, 'set.limits.desc', { limit: usd(s.limits.dailyCostUsd, lang), tz: s.timezone })}\n\n` +
           t(lang, 'set.limits.spent', { today: cost(spentToday(app.db, guildId), lang), total: cost(spentTotal(app.db, guildId), lang) }),
       );
       comps.push(row(btn('set:limits', t(lang, 'set.edit'), ButtonStyle.Primary), back));
