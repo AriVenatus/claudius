@@ -230,10 +230,10 @@ async function command(i: ChatInputCommandInteraction, app: App, s: GuildSetting
 
     case 'join': {
       if (!i.guild) return void (await i.reply({ content: t(lang, 'voice.err.not_found'), ...ephemeral }));
-      await i.deferReply();
+      await i.deferReply(ephemeral); // errors are for the asker only; the join announcement is the public message
       const ch = i.options.getChannel('channel');
       const r = await app.voice.join(guildPort(i.guild, () => app.voice.disconnected(i.guildId!)), i.user.id, i.channelId, ch ? ch.name ?? null : null);
-      return void (await i.editReply(r.ok ? t(lang, 'voice.joined', { channel: r.channel }) : t(lang, `voice.err.${r.reason}`)));
+      return void (await i.editReply(r.ok ? t(lang, 'voice.joined', { channel: r.channel }) : t(lang, r.reason === 'no_keys' && admin ? 'voice.err.no_keys.admin' : `voice.err.${r.reason}`)));
     }
 
     case 'voice':
@@ -388,8 +388,11 @@ export function voiceStatus(app: App, guildId: string | null, s: GuildSettings, 
     ? (app.db.prepare("SELECT COALESCE(SUM(cost_usd), 0) AS c FROM usage WHERE guild_id = ? AND day = ? AND purpose IN ('stt', 'tts', 'gate')").get(guildId, guildToday(app.db, guildId)) as { c: number }).c
     : 0;
   return [
-    v ? t(lang, 'voice.status.in', { channel: `<#${v.channelId}>`, minutes: String(Math.round((Date.now() - v.startedAt) / 60_000)), heard: String(Math.round(v.heardSeconds)) }) : t(lang, 'voice.notin'),
-    t(lang, 'voice.status.mode', { mode: t(lang, s.voice.mode === 'always' ? 'set.voice.always' : 'set.voice.wake') }),
+    v ? t(lang, 'voice.status.in', { channel: `<#${v.channelId}>`, since: since(Date.now() - v.startedAt, lang), heard: heard(v.heardSeconds) }) : t(lang, 'voice.notin'),
+    t(lang, 'voice.status.mode', { mode: t(lang, s.voice.mode === 'always' ? 'voice.mode.always' : 'voice.mode.wake') }),
     t(lang, 'voice.status.cost', { cost: usd(cost, lang, cost > 0 && cost < 1 ? 4 : 2) }),
   ].join('\n');
 }
+
+const since = (ms: number, lang: Lang) => (ms < 60_000 ? t(lang, 'voice.status.since.now') : t(lang, 'voice.status.since', { minutes: String(Math.round(ms / 60_000)) }));
+const heard = (sec: number) => (sec < 90 ? `${Math.round(sec)} s` : `${Math.round(sec / 60)} min`);

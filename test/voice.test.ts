@@ -128,7 +128,7 @@ describe('joining and leaving (asks 1, 2, 9)', () => {
     const v = voiceApp();
     const p = fakePort();
     expect(await v.app.voice.join(p.port, 'u', 'text1', null)).toEqual({ ok: true, channel: 'Lounge' });
-    expect(p.sent[0]).toMatch(/Lounge.*Audio wird nie gespeichert/s);
+    expect(p.sent[0]).toMatch(/Lounge.*Claudius, geh raus.*Audio wird nie gespeichert/s);
     expect(v.app.voice.leave('g1')).toBe(true);
     expect(p.io.destroyed).toBe(true);
     expect(v.app.voice.leave('g1')).toBe(false);
@@ -397,7 +397,7 @@ describe('depth: voice control by voice, /voice status', () => {
     v.stt.say('Claudius, hallo');
     await v.session.utterance('u', 'Ari', speech(2));
     const text = voiceStatus(v.app, 'g1', getSettings(v.db, 'g1'), 'de');
-    expect(text).toMatch(/Ich bin in <#v1>, seit 0 min, habe 2 s Sprache gehört/);
+    expect(text).toMatch(/Ich bin in <#v1>, seit gerade eben, und habe 2 s Sprache gehört\. Raus mit \/leave\./);
     expect(text).toMatch(/Modus: Weckwort/);
     expect(text).toMatch(/Voice-Kosten heute .*: 0,0\d{3}\s\$/);
     expect(voiceStatus(makeApp().app, 'g1', getSettings(v.db, 'g1'), 'en')).toMatch(/not in a voice channel/);

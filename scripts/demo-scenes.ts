@@ -17,6 +17,8 @@ export interface Scene {
   embeds?: any[];
   components?: any[];
   ephemeral?: boolean;
+  /** Part of the voice flow (demo.ts --voice renders only these). */
+  voice?: boolean;
 }
 
 export function makeDemoApp(): App & { fake: FakeLLM } {
@@ -112,6 +114,7 @@ export async function demoScenes(app: App & { fake: FakeLLM }): Promise<Scene[]>
     connect: async () => ({ playing: false, play: async () => {}, stop() {}, destroy() {} }),
     send: async (_c, text) => void (text && posted.push(text)),
   };
+  const firstVoice = scenes.length;
   const joined = await voice.join(port, 'ari', 'c1', null);
   add('@Claudius komm zu mir   (chat line; the AI calls join_voice)', { content: joined.ok ? t('de', 'voice.joined', { channel: joined.channel }) : '' });
   add('(Claudius joins the voice channel)', { content: posted[0] });
@@ -122,7 +125,9 @@ export async function demoScenes(app: App & { fake: FakeLLM }): Promise<Scene[]>
   app.voice = voice;
   add('/voice', await run(app, { command: 'voice' }));
   add('/einstellungen → Voice', await run(app, { customId: 'set:cat', values: ['voice'], select: true, admin: true }));
-  add('/join   (voice keys not in .env yet)', { content: t('de', 'voice.err.no_keys') });
+  add('/join   (voice keys not in .env yet, a member)', { content: t('de', 'voice.err.no_keys'), ephemeral: true });
+  add('/join   (voice keys not in .env yet, an admin)', { content: t('de', 'voice.err.no_keys.admin'), ephemeral: true });
+  for (const sc of scenes.slice(firstVoice)) sc.voice = true;
   setSetting(app.db, 'g1', 'limits.dailyCostUsd', 0);
   const noKey = makeDemoApp();
   setSetting(noKey.db, 'g1', 'ai.chatModel', 'claude-haiku-4-5');

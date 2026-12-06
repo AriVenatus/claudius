@@ -25,12 +25,18 @@ type Cat = (typeof CATS)[number];
 const FEATURES: FeatureKey[] = ['search', 'youtube', 'timers', 'roastme', 'quiz', 'poll', 'dice', 'summary', 'dailyQuestion', 'groupNote', 'voice'];
 
 /** A short list of Azure neural voices per language; any other one can be typed in (set:voice:custom). */
-export const VOICES = {
-  de: ['de-DE-ConradNeural', 'de-DE-KillianNeural', 'de-DE-FlorianMultilingualNeural', 'de-DE-BerndNeural', 'de-DE-KlausNeural', 'de-DE-KatjaNeural', 'de-DE-AmalaNeural', 'de-DE-SeraphinaMultilingualNeural'],
-  en: ['en-US-AndrewNeural', 'en-US-BrianNeural', 'en-US-GuyNeural', 'en-US-DavisNeural', 'en-GB-RyanNeural', 'en-US-AvaNeural', 'en-US-EmmaNeural', 'en-GB-SoniaNeural'],
+export const VOICES: Record<'de' | 'en', [string, 'male' | 'female'][]> = {
+  de: [['de-DE-ConradNeural', 'male'], ['de-DE-KillianNeural', 'male'], ['de-DE-FlorianMultilingualNeural', 'male'], ['de-DE-BerndNeural', 'male'], ['de-DE-KlausNeural', 'male'], ['de-DE-KatjaNeural', 'female'], ['de-DE-AmalaNeural', 'female'], ['de-DE-SeraphinaMultilingualNeural', 'female']],
+  en: [['en-US-AndrewNeural', 'male'], ['en-US-BrianNeural', 'male'], ['en-US-GuyNeural', 'male'], ['en-US-DavisNeural', 'male'], ['en-GB-RyanNeural', 'male'], ['en-US-AvaNeural', 'female'], ['en-US-EmmaNeural', 'female'], ['en-GB-SoniaNeural', 'female']],
 };
-const voiceOptions = (list: string[], current: string) =>
-  [...new Set([current, ...list])].slice(0, 25).map((v) => ({ label: v, value: v, default: v === current }));
+/** "Conrad · male · US" reads better than the Azure id; the id stays visible as the description. */
+export const voiceLabel = (id: string, lang: Lang) => {
+  const [, region, name] = id.match(/^[a-z]{2,3}-([A-Z]{2})-(.+?)(Multilingual)?Neural$/) ?? [];
+  const known = [...VOICES.de, ...VOICES.en].find(([v]) => v === id);
+  return name ? [name, known ? t(lang, `set.voice.${known[1]}`) : null, region, id.includes('Multilingual') ? 'multilingual' : null].filter(Boolean).join(' · ') : id;
+};
+const voiceOptions = (list: [string, string][], current: string, lang: Lang) =>
+  [...new Set([current, ...list.map(([v]) => v)])].slice(0, 25).map((v) => ({ label: voiceLabel(v, lang), description: v, value: v, default: v === current }));
 
 export const isSettingsComponent = (id: string) => id.startsWith('set:');
 
@@ -91,8 +97,8 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
         [
           t(lang, 'set.voice.note'),
           '',
-          `${t(lang, 'set.voice.voiceDe')}: \`${s.voice.voiceDe}\``,
-          `${t(lang, 'set.voice.voiceEn')}: \`${s.voice.voiceEn}\``,
+          `${t(lang, 'set.voice.voiceDe')}: ${voiceLabel(s.voice.voiceDe, lang)}`,
+          `${t(lang, 'set.voice.voiceEn')}: ${voiceLabel(s.voice.voiceEn, lang)}`,
           `${t(lang, 'set.voice.announce')}: ${onOff(s.voice.announce)}`,
           '',
           t(lang, 'set.voice.gallery'),
@@ -106,8 +112,8 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
         row(new StringSelectMenuBuilder().setCustomId('set:voice.interjectLevel').addOptions(
           (['low', 'normal', 'high'] as const).map((v) => ({ label: `${t(lang, 'set.voice.interject')}: ${t(lang, `set.level.${v}`)}`, value: v, default: s.voice.interjectLevel === v })),
         )),
-        row(new StringSelectMenuBuilder().setCustomId('set:voice.voiceDe').setPlaceholder(t(lang, 'set.voice.voiceDe')).addOptions(voiceOptions(VOICES.de, s.voice.voiceDe))),
-        row(new StringSelectMenuBuilder().setCustomId('set:voice.voiceEn').setPlaceholder(t(lang, 'set.voice.voiceEn')).addOptions(voiceOptions(VOICES.en, s.voice.voiceEn))),
+        row(new StringSelectMenuBuilder().setCustomId('set:voice.voiceDe').setPlaceholder(t(lang, 'set.voice.voiceDe')).addOptions(voiceOptions(VOICES.de, s.voice.voiceDe, lang))),
+        row(new StringSelectMenuBuilder().setCustomId('set:voice.voiceEn').setPlaceholder(t(lang, 'set.voice.voiceEn')).addOptions(voiceOptions(VOICES.en, s.voice.voiceEn, lang))),
         row(
           btn('set:toggle:voice.bargeIn', `${t(lang, 'set.voice.bargein')} ${onOff(s.voice.bargeIn)}`),
           btn('set:toggle:voice.announce', `${t(lang, 'set.voice.announce')} ${onOff(s.voice.announce)}`),

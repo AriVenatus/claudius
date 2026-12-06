@@ -2,6 +2,9 @@
 // so the look can be reviewed without a Discord server. Run: node --import tsx scripts/demo.ts [out.html]
 import { readFileSync, writeFileSync } from 'node:fs';
 
+// channel names for <#id> mentions in the demo scenes
+const CHANNELS: Record<string, string> = { v1: 'Zocken', c1: 'allgemein' };
+
 // the real avatar from config/profile, inlined so the page works as a single file
 const AVATAR = `data:image/png;base64,${readFileSync(new URL('../config/profile/avatar.png', import.meta.url)).toString('base64')}`;
 import type { APIEmbed } from 'discord.js';
@@ -14,7 +17,7 @@ const md = (s: string) =>
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/&lt;@&amp;?\d+&gt;|&lt;@[\w-]+&gt;/g, '<span class="mention">@user</span>')
-    .replace(/&lt;#[\w-]+&gt;/g, '<span class="mention">#channel</span>')
+    .replace(/&lt;#([\w-]+)&gt;/g, (_m, id) => `<span class="mention">#${CHANNELS[id] ?? 'channel'}</span>`)
     .replace(/&lt;t:(\d+):F&gt;/g, (_, t) => new Date(Number(t) * 1000).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }))
     .replace(/\n/g, '<br>');
 
@@ -37,7 +40,8 @@ function components(rows: any[]): string {
 }
 
 const app = makeDemoApp();
-const scenes = await demoScenes(app);
+// --voice renders only the voice flow, so screenshots of the first screen show it
+const scenes = (await demoScenes(app)).filter((sc) => !process.argv.includes('--voice') || sc.voice);
 const body = scenes
   .map(
     (s) => `<section><div class="cmd">${esc(s.trigger)}</div>

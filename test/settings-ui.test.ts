@@ -171,7 +171,7 @@ describe('voice settings (ask 8)', () => {
     const { categoryView } = await import('../src/commands/settingsUi.js');
     const { app } = makeApp();
     const text = categoryView(app, 'g1', 'voice', 'en', false).embeds[0].data.description!;
-    expect(text).toContain('English voice: `en-US-AndrewNeural`');
+    expect(text).toContain('English voice: Andrew · male · US');
     expect(text).toContain('Announcement on join');
   });
 });
