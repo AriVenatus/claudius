@@ -32,7 +32,7 @@ export function mirrorInstruction(p: Profile): string {
   if (p.insults === 'often')
     parts.push('They like trash talk and teasing. Tease back just as cheekily (banter, light swearing is fine), within the hard limits.');
   else if (p.insults === 'sometimes') parts.push('They tease now and then. Light banter back is welcome.');
-  else if (p.insults === 'never') parts.push('They are polite. Stay friendly, no insults.');
+  else if (p.insults === 'never') parts.push('They are usually polite. Stay friendly, unless they start insulting you; then fire back.');
   return parts.join(' ');
 }
 
