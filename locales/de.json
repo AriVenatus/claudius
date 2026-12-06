@@ -155,7 +155,7 @@
   "profile.server": "Server",
   "profile.groupnotes": "Beiträge zu Gruppen-Notizen",
   "feat.groupNote": "Gruppen-Notiz (automatisch)",
-  "voice.announce": "🎙️ Bin in **{channel}** und höre zu. Sag „Claudius, …“, wenn du was willst, und „Claudius, geh raus“, wenn ich nerve. Audio wird nie gespeichert; merken tu ich mir nur Leute mit /optin.",
+  "voice.announce": "🎙️ Bin in **{channel}** und höre zu. Sag „Claudius, …“, wenn du was willst, und „Claudius, geh raus“, wenn ich nerve.{always} Was ihr sagt, geht zur Abschrift an Groq; Audio wird nie gespeichert, merken tu ich mir nur Leute mit /optin.",
   "voice.joined": "Komme rein in **{channel}**.",
   "voice.left": "Bin raus aus dem Sprachkanal.",
   "voice.notin": "Ich bin gerade in keinem Sprachkanal.",
@@ -169,7 +169,7 @@
   "set.voice.voiceEn": "Stimme Englisch",
   "set.voice.custom": "Andere Stimme eintragen",
   "set.voice.customHint": "Name aus der Azure Voice Gallery, z. B. de-DE-FlorianMultilingualNeural",
-  "set.voice.badname": "Das ist kein Azure-Stimmenname (Form: de-DE-NameNeural).",
+  "set.voice.badname": "Das ist kein passender Azure-Stimmenname: deutsch beginnt mit de-, englisch mit en- (Multilingual-Stimmen gehen überall), Form de-DE-NameNeural.",
   "set.voice.announce": "Ansage beim Beitreten",
   "set.voice.gallery": "Alle Stimmen anhören: https://speech.microsoft.com/portal/voicegallery",
   "feat.voice": "Voice (Sprachkanäle)",
@@ -185,5 +185,6 @@
   "voice.mode.always": "immer an",
   "set.voice.male": "männlich",
   "set.voice.female": "weiblich",
-  "voice.err.config": "⚠️ Voice-Einrichtung hakt ({detail}). Ein Admin muss die Schlüssel in der .env prüfen."
+  "voice.err.config": "⚠️ Voice-Einrichtung hakt ({detail}). Ein Admin muss die Schlüssel in der .env prüfen.",
+  "voice.announce.always": " Ich höre mit und melde mich auch ungefragt."
 }

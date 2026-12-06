@@ -160,7 +160,7 @@ describe('voice settings (ask 8)', () => {
     const bad = fakeInteraction({ kind: 'modal', ...admin, customId: 'set:m:voices', fields: { de: "x'><speak>", en: 'en-GB-RyanNeural' } });
     await handleInteraction(bad.i, app);
     expect(getSettings(app.db, 'g1').voice.voiceDe).toBe('de-DE-FlorianMultilingualNeural');
-    expect(footer(bad.replies[0])).toMatch(/kein Azure-Stimmenname/);
+    expect(footer(bad.replies[0])).toMatch(/kein passender Azure-Stimmenname/);
 
     const tgl = fakeInteraction({ kind: 'button', ...admin, customId: 'set:toggle:voice.announce' });
     await handleInteraction(tgl.i, app);

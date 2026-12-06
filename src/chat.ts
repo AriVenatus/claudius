@@ -16,6 +16,8 @@ export interface Incoming {
   text: string;
   /** Spoken in a voice channel: short answers, no markdown. */
   voice?: boolean;
+  /** What was just said around this turn (voice channel lines). Sent to the model, never stored. */
+  context?: string[];
 }
 
 export interface Reply {
@@ -98,7 +100,8 @@ export class Chat {
     const history: ChatMessage[] = (this.recent.get(m.channelId) ?? []).map((l) =>
       l.role === 'assistant' ? { role: 'assistant', content: l.content } : { role: 'user', content: `${l.name}: ${l.content}` },
     );
-    const messages: ChatMessage[] = [{ role: 'system', content: system }, ...history, { role: 'user', content: `${m.userName}: ${m.text}` }];
+    const around: ChatMessage[] = m.context?.length ? [{ role: 'user', content: `(Said just before in the voice channel, not to you:)\n${m.context.join('\n')}` }] : [];
+    const messages: ChatMessage[] = [{ role: 'system', content: system }, ...history, ...around, { role: 'user', content: `${m.userName}: ${m.text}` }];
 
     const ctx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], fetch: opts.fetch, now: opts.now, voice: opts.voice };
     const tools = enabledTools(s).map(({ name, description, parameters }) => ({ name, description, parameters }));

@@ -583,3 +583,83 @@ describe('round 1 review fixes', () => {
     expect(stripWakeWord('Hey Claudius, wie spät ist es')).toBe('wie spät ist es');
   });
 });
+
+describe('round 2 review fixes', () => {
+  it('F2: the answering model hears what was said just before; nothing of it is stored', async () => {
+    const v = await joined();
+    v.memory.optIn('ari');
+    v.stt.say('Bayern hat drei zu eins verloren');
+    await v.session.utterance('ben', 'Ben', speech());
+    v.stt.say('Claudius, was meinst du dazu?');
+    await v.session.utterance('ari', 'Ari', speech());
+    const msgs = v.fake.calls.at(-1)!.messages.map((m) => String(m.content));
+    expect(msgs.at(-2)).toBe('(Said just before in the voice channel, not to you:)\nBen: Bayern hat drei zu eins verloren');
+    expect(msgs.at(-1)).toBe('Ari: was meinst du dazu?');
+    const stored = (v.db.prepare('SELECT content FROM messages').all() as { content: string }[]).map((r) => r.content);
+    expect(stored.join(' ')).not.toMatch(/Bayern/);
+  });
+
+  it('F4: the gate sees Claudius\'s own replies', async () => {
+    const v = await joined({ mode: 'always' });
+    v.stt.say('Claudius, sag hallo');
+    v.fake.push('Hallo zusammen, schön euch zu hören.');
+    await v.session.utterance('a', 'Ari', speech());
+    v.stt.say('wie war das');
+    v.fake.push('{"speak": false}');
+    await v.session.utterance('a', 'Ari', speech());
+    expect(String(v.fake.calls.at(-1)!.messages[1].content)).toMatch(/Claudius: Hallo zusammen, schön euch zu hören\./);
+  });
+
+  it('F3: a long reply starts with its first sentence; talking over him skips the rest', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const v = await joined();
+      v.io.hold = true;
+      v.stt.say('Claudius, erzähl was');
+      v.fake.push('Das ist der erste Satz der Antwort. Und hier kommt noch ein ganzer Rest, der lang ist.');
+      const done = v.session.utterance('u', 'Ari', speech());
+      await vi.waitFor(() => expect(v.io.playing).toBe(true));
+      expect(v.tts.calls.map((c) => c.text)).toEqual(['Das ist der erste Satz der Antwort.', 'Und hier kommt noch ein ganzer Rest, der lang ist.']);
+      v.session.speakingStarted('friend');
+      vi.advanceTimersByTime(BARGE_IN_MS);
+      await done;
+      expect(v.io.played).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('F5: in always-on mode the announcement says he chimes in, and that speech goes to Groq', async () => {
+    const v = voiceApp({ mode: 'always' });
+    const p = fakePort();
+    await v.app.voice.join(p.port, 'u', 't', null);
+    expect(p.sent[0]).toMatch(/melde mich auch ungefragt.*Groq/s);
+  });
+
+  it('F6: the voice follows the language of the reply, not Whisper\'s guess', async () => {
+    const { replyLanguage } = await import('../src/voice/session.js');
+    expect(replyLanguage('Das ist nicht so schlimm, ich mach das schon.', 'en')).toBe('de');
+    expect(replyLanguage('That is not a problem, I will do it.', 'de')).toBe('en');
+    const v = await joined();
+    v.stt.say('Claudius, play the Spotify thing', 'en');
+    v.fake.push('Ich hab keinen Zugriff auf Spotify, das musst du schon selbst machen.');
+    await v.session.utterance('u', 'Ari', speech());
+    expect(v.tts.calls[0].voice).toBe('de-DE-ConradNeural');
+  });
+
+  it('F7: lines Whisper makes up from noise are dropped', async () => {
+    const { GroqSTT } = await import('../src/voice/stt.js');
+    const answer = (j: object) => (async () => new Response(JSON.stringify(j), { status: 200 })) as unknown as typeof fetch;
+    expect((await new GroqSTT('k', answer({ text: 'Untertitel im Auftrag des ZDF, 2021', segments: [{ no_speech_prob: 0.1 }] })).transcribe(Buffer.alloc(44))).text).toBe('');
+    expect((await new GroqSTT('k', answer({ text: 'hm', segments: [{ no_speech_prob: 0.9 }] })).transcribe(Buffer.alloc(44))).text).toBe('');
+    expect(await new GroqSTT('k', answer({ text: 'Claudius, hallo', language: 'german', segments: [{ no_speech_prob: 0.02 }] })).transcribe(Buffer.alloc(44))).toEqual({ text: 'Claudius, hallo', language: 'de' });
+  });
+
+  it('F9: HD voices are accepted, a French voice is not the German one', async () => {
+    const { fitsSlot } = await import('../src/voice/tts.js');
+    expect(fitsSlot('de-DE-Seraphina:DragonHDLatestNeural', 'de')).toBe(true);
+    expect(fitsSlot('fr-FR-HenriNeural', 'de')).toBe(false);
+    expect(fitsSlot('en-US-AndrewMultilingualNeural', 'de')).toBe(true);
+    expect(fitsSlot("de-DE-x'><Neural", 'de')).toBe(false);
+  });
+});

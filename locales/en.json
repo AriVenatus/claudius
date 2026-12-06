@@ -155,7 +155,7 @@
   "profile.server": "server",
   "profile.groupnotes": "Contributions to group notes",
   "feat.groupNote": "Group note (automatic)",
-  "voice.announce": "🎙️ I'm in **{channel}** and listening. Say “Claudius, …” when you want something, and “Claudius, leave” when I'm annoying. Audio is never stored; I only remember people who used /optin.",
+  "voice.announce": "🎙️ I'm in **{channel}** and listening. Say “Claudius, …” when you want something, and “Claudius, leave” when I'm annoying.{always} What you say goes to Groq to be written out; audio is never stored, and I only remember people who used /optin.",
   "voice.joined": "Coming into **{channel}**.",
   "voice.left": "Left the voice channel.",
   "voice.notin": "I'm not in a voice channel right now.",
@@ -169,7 +169,7 @@
   "set.voice.voiceEn": "English voice",
   "set.voice.custom": "Enter another voice",
   "set.voice.customHint": "Name from the Azure Voice Gallery, e.g. en-US-BrianMultilingualNeural",
-  "set.voice.badname": "That's not an Azure voice name (form: en-US-NameNeural).",
+  "set.voice.badname": "That's not a fitting Azure voice name: German starts with de-, English with en- (Multilingual voices fit both), form en-US-NameNeural.",
   "set.voice.announce": "Announcement on join",
   "set.voice.gallery": "Listen to all voices: https://speech.microsoft.com/portal/voicegallery",
   "feat.voice": "Voice channels",
@@ -185,5 +185,6 @@
   "voice.mode.always": "always on",
   "set.voice.male": "male",
   "set.voice.female": "female",
-  "voice.err.config": "⚠️ Voice setup problem ({detail}). An admin needs to check the keys in .env."
+  "voice.err.config": "⚠️ Voice setup problem ({detail}). An admin needs to check the keys in .env.",
+  "voice.announce.always": " I listen along and sometimes chime in on my own."
 }

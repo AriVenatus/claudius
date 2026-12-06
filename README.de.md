@@ -160,7 +160,7 @@ Der Standardtext steht in `config/persona.de.md` und `config/persona.en.md`. Adm
 
 ## Grenzen
 
-- Voice: ein Sprachkanal pro Server gleichzeitig. Die Antwort beginnt, wenn der Sprecher 0,8 s Pause macht; rechne mit ein bis zwei Sekunden, bis er redet.
+- Voice: ein Sprachkanal pro Server gleichzeitig. Die Antwort beginnt, wenn der Sprecher 0,8 s Pause macht; den ersten Satz spricht er schon, während der Rest noch erzeugt wird. Rechne mit etwa 2-4 Sekunden, länger, wenn er erst im Web sucht. Die Log-Zeile `voice reply … ms` zeigt die echte Zeit pro Antwort.
 - Kein Abspielen von Musik oder Videos.
 - Die YouTube-API erlaubt 100 Suchen pro Tag. Tavily ist bis 1000 Suchen pro Monat kostenlos.
 - Ein Prozess und eine SQLite-Datei. Für einen Freundeskreis bis einige Hundert User reicht das locker.

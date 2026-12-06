@@ -179,7 +179,7 @@ Memory search compares meaning-vectors ("embeddings") of facts. Only the speakin
 
 ## Limits
 
-- Voice: one channel per server at a time. A reply starts after the speaker pauses for 0.8 s, so expect one or two seconds before he talks.
+- Voice: one channel per server at a time. A reply starts after the speaker pauses for 0.8 s; he speaks the first sentence while the rest is still being made. Expect about 2-4 s, longer when he searches the web first. The log line `voice reply … ms` shows the real time per answer.
 - No music or video playback.
 - The YouTube API allows 100 searches per day. Tavily's free tier covers 1000 searches per month.
 - One process, one SQLite file. Plenty for a group of friends up to a few hundred users.

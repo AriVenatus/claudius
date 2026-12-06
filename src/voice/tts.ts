@@ -6,7 +6,10 @@ export interface TTS {
   speak(text: string, voice: string): Promise<Buffer>;
 }
 
-export const VOICE_NAME = /^[a-z]{2,3}-[A-Z]{2}-[A-Za-z]+Neural$/;
+/** Azure voice ids, incl. HD voices like de-DE-Seraphina:DragonHDLatestNeural. */
+export const VOICE_NAME = /^[a-z]{2,3}-[A-Z]{2}-[A-Za-z:]+Neural$/;
+/** A voice for the German slot speaks German (or is multilingual), and the same for English. */
+export const fitsSlot = (voice: string, lang: 'de' | 'en') => VOICE_NAME.test(voice) && (voice.startsWith(`${lang}-`) || /Multilingual/.test(voice));
 
 const esc = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
 

@@ -65,6 +65,25 @@ interface Pending {
   userName: string;
   text: string;
   language?: 'de' | 'en';
+  /** The transcript lines before this one, for the answering model. */
+  context: string[];
+  /** When the utterance ended, to log how long the reply took. */
+  heardAt: number;
+}
+
+const DE_WORDS = /[äöüß]|\b(der|die|das|und|ist|nicht|ich|du|wir|ein|eine|mit|auf|für|auch|noch|schon|was|wie)\b/gi;
+const EN_WORDS = /\b(the|and|is|not|you|we|an|with|on|for|it|that|what|how|this|are|was|just)\b/gi;
+/** The language the reply is written in, so a German answer is never read by an English voice (and back). */
+export function replyLanguage(text: string, fallback: 'de' | 'en'): 'de' | 'en' {
+  const de = text.match(DE_WORDS)?.length ?? 0;
+  const en = text.match(EN_WORDS)?.length ?? 0;
+  return de === en ? fallback : de > en ? 'de' : 'en';
+}
+
+/** The first sentence, so it can be spoken while the rest is still being synthesized. */
+export function firstSentence(text: string): [string, string] {
+  const m = text.match(/^(.{20,}?[.!?])\s+(\S.*)$/s);
+  return m ? [m[1], m[2]] : [text, ''];
 }
 
 /**
@@ -79,6 +98,8 @@ export class VoiceSession {
   private sinceSpoke = 0;
   private bargeTimers = new Map<string, NodeJS.Timeout>();
   private warnedConfig = false;
+  /** Set when someone talked over him, so the rest of that reply is not played. */
+  private interrupted = false;
   closed = false;
   readonly startedAt = Date.now();
   /** Seconds of speech heard, for /voice. */
@@ -106,7 +127,10 @@ export class VoiceSession {
     if (!this.io.playing || !this.settings().voice.bargeIn || this.bargeTimers.has(userId)) return;
     const timer = setTimeout(() => {
       this.bargeTimers.delete(userId);
-      if (this.io.playing && !this.closed) this.io.stop();
+      if (this.io.playing && !this.closed) {
+        this.interrupted = true;
+        this.io.stop();
+      }
     }, BARGE_IN_MS);
     timer.unref?.();
     this.bargeTimers.set(userId, timer);
@@ -129,6 +153,7 @@ export class VoiceSession {
   /** One finished utterance of one user, 48 kHz stereo PCM. Resolves when it was handled (tests await it). */
   async utterance(userId: string, userName: string, pcm48stereo: Buffer): Promise<void> {
     if (this.closed) return;
+    const heardAt = Date.now();
     const sec = seconds(pcm48stereo);
     if (sec < MIN_UTTERANCE_S) return;
     const s = this.settings();
@@ -159,7 +184,8 @@ export class VoiceSession {
     else if (s.voice.mode === 'always' && (await this.gate(s, userId))) text = heard.text;
     if (text === null) return;
     // a newer request replaces one that is still waiting, so he never answers a stale question
-    this.pending = { userId, userName, text, language: heard.language };
+    const context = this.transcript.slice(0, -1).map((l) => `${l.name}: ${l.text}`);
+    this.pending = { userId, userName, text, language: heard.language, context, heardAt };
     if (!this.responding) await this.drain();
   }
 
@@ -203,7 +229,7 @@ export class VoiceSession {
 
   private async respond(p: Pending) {
     const r = await this.env.chat.handle(
-      { userId: p.userId, userName: p.userName, guildId: this.guildId, channelId: this.textChannelId, text: p.text, voice: true },
+      { userId: p.userId, userName: p.userName, guildId: this.guildId, channelId: this.textChannelId, text: p.text, voice: true, context: p.context },
       { voice: this.env.control?.(p.userId) },
     );
     this.sinceSpoke = 0;
@@ -212,20 +238,37 @@ export class VoiceSession {
     const said = speakable(r.text);
     if (!said || this.closed) return;
     const s = this.settings();
-    this.env.llm.assertBudget(this.budget(s));
-    const lang = p.language ?? s.language;
-    const voice = lang === 'en' ? s.voice.voiceEn : s.voice.voiceDe;
-    let audio: Buffer;
+    const voice = replyLanguage(said, p.language ?? s.language) === 'en' ? s.voice.voiceEn : s.voice.voiceDe;
+    // speak the first sentence while the rest is synthesized, so he starts talking sooner
+    const [first, rest] = firstSentence(said);
+    this.interrupted = false;
     try {
-      audio = await this.env.tts.speak(said, voice);
+      const firstAudio = await this.synthesize(first, voice, p.userId);
+      if (this.closed) return;
+      const restAudio = rest ? this.synthesize(rest, voice, p.userId) : null;
+      restAudio?.catch(() => {}); // handled below, after the first part played
+      console.log(`voice reply ${Date.now() - p.heardAt} ms after the speaker stopped (${said.length} chars)`);
+      await this.io.play(firstAudio);
+      if (restAudio && !this.interrupted && !this.closed) {
+        const audio = await restAudio;
+        if (!this.interrupted && !this.closed) await this.io.play(audio);
+      }
     } catch (e) {
       // the answer is paid for already: when speaking fails it goes to the text channel instead
       if (!links) await this.env.post(r.text, []);
       if (e instanceof ConfigError) return this.configProblem(e);
       throw e;
+    } finally {
+      this.transcript.push({ name: 'Claudius', text: said });
+      this.transcript.splice(0, Math.max(0, this.transcript.length - TRANSCRIPT_LINES));
     }
-    this.env.llm.book({ guildId: this.guildId, userId: p.userId, purpose: 'tts' }, this.env.tts.model, ttsCost(said.length), said.length);
-    if (!this.closed) await this.io.play(audio);
+  }
+
+  private async synthesize(text: string, voice: string, userId: string): Promise<Buffer> {
+    this.env.llm.assertBudget(this.budget(this.settings()));
+    const audio = await this.env.tts.speak(text, voice);
+    this.env.llm.book({ guildId: this.guildId, userId, purpose: 'tts' }, this.env.tts.model, ttsCost(text.length), text.length);
+    return audio;
   }
 
   close() {

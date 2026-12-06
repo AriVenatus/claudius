@@ -121,7 +121,10 @@ export class VoiceManager {
       io,
     );
     this.live.set(port.id, { session, io, port, aloneSince: null });
-    if (s.voice.announce) await port.send(textChannelId, t(s.language, 'voice.announce', { channel: target.name }), []).catch(() => {});
+    if (s.voice.announce) {
+      const always = s.voice.mode === 'always' ? t(s.language, 'voice.announce.always') : '';
+      await port.send(textChannelId, t(s.language, 'voice.announce', { channel: target.name, always }), []).catch(() => {});
+    }
     return { ok: true, channel: target.name };
   }
 

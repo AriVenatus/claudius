@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import type { App } from '../app.js';
 import { t, usd, type Lang } from '../i18n.js';
 import { spentToday, spentTotal } from '../llm/index.js';
-import { VOICE_NAME } from '../voice/tts.js';
+import { fitsSlot, VOICE_NAME } from '../voice/tts.js';
 import { dmEnabled, getSettings, setDmEnabled, setSetting, type FeatureKey, type GuildSettings } from '../settings.js';
 
 const CATS = ['ai', 'voice', 'persona', 'language', 'features', 'limits', 'permissions'] as const;
@@ -277,7 +277,7 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
       }
     }
     if (id === 'set:m:voices') {
-      if (![v('de'), v('en')].every((x) => VOICE_NAME.test(x))) error = t(lang(), 'set.voice.badname');
+      if (!fitsSlot(v('de'), 'de') || !fitsSlot(v('en'), 'en')) error = t(lang(), 'set.voice.badname');
       else {
         setSetting(app.db, g, 'voice.voiceDe', v('de'));
         setSetting(app.db, g, 'voice.voiceEn', v('en'));
