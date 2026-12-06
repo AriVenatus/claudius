@@ -2,77 +2,8 @@
 # command: npx vitest run test/voice.test.ts
 # defect: src/voice/audio.ts:14 arithmetic: * becomes /
 # exit: 1
-# digest: ba5c24c0bef7b9e4
+# digest: f451a32aec2d1771
 FAIL  voice-privacy-cost. a planted defect made the check fail at src/voice/audio.ts:14: arithmetic: * becomes / (exit 1)
-     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
- ❯ VoiceSession.utterance src/voice/session.ts:111:45
- ❯ test/voice.test.ts:261:21
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
-
- FAIL  test/voice.test.ts > listening and speaking (asks 3-7, 12) > barge-in stops playback; switched off it does not
-AssertionError: expected false to be true // Object.is equality
-
-- Expected
-+ Received
-
-- true
-+ false
-
- ❯ test/voice.test.ts:272:26
-    270|     await new Promise((r) => setTimeout(r, 0));
-    271|     await new Promise((r) => setTimeout(r, 0));
-    272|     expect(v.io.playing).toBe(true);
-       |                          ^
-    273|     v.session.speakingStarted('friend');
-    274|     expect(v.io.stops).toBe(1);
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
-
- FAIL  test/voice.test.ts > listening and speaking (asks 3-7, 12) > links and videos go to the text channel, not into the voice
-RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
- ❯ toWav16kMono src/voice/audio.ts:15:26
-     13|     for (let k = 0; k < 3; k++) {
-     14|       const o = (i / 3 + k) * 4;
-     15|       sum += pcm48stereo.readInt16LE(o) + pcm48stereo.readInt16LE(o + …
-       |                          ^
-     16|     }
-     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
- ❯ VoiceSession.utterance src/voice/session.ts:111:45
- ❯ test/voice.test.ts:286:21
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
-
- FAIL  test/voice.test.ts > listening and speaking (asks 3-7, 12) > a timer set by voice pings the linked text channel
-RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
- ❯ toWav16kMono src/voice/audio.ts:15:26
-     13|     for (let k = 0; k < 3; k++) {
-     14|       const o = (i / 3 + k) * 4;
-     15|       sum += pcm48stereo.readInt16LE(o) + pcm48stereo.readInt16LE(o + …
-       |                          ^
-     16|     }
-     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
- ❯ VoiceSession.utterance src/voice/session.ts:111:45
- ❯ test/voice.test.ts:296:21
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
-
- FAIL  test/voice.test.ts > privacy and cost in voice (asks 10, 11, 13-15) > planted case: a non-opted speaker leaves no row; the opted-in speaker's same sentence is stored
-RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
- ❯ toWav16kMono src/voice/audio.ts:15:26
-     13|     for (let k = 0; k < 3; k++) {
-     14|       const o = (i / 3 + k) * 4;
-     15|       sum += pcm48stereo.readInt16LE(o) + pcm48stereo.readInt16LE(o + …
-       |                          ^
-     16|     }
-     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
- ❯ VoiceSession.utterance src/voice/session.ts:111:45
- ❯ test/voice.test.ts:307:23
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
-
- FAIL  test/voice.test.ts > privacy and cost in voice (asks 10, 11, 13-15) > control: wake mode without the wake word costs only speech-to-text
-RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
  ❯ toWav16kMono src/voice/audio.ts:15:26
      13|     for (let k = 0; k < 3; k++) {
      14|       const o = (i / 3 + k) * 4;
@@ -83,7 +14,7 @@ RangeError: The value of "offset" is out of range. It must be an integer. Receiv
  ❯ VoiceSession.utterance src/voice/session.ts:111:45
  ❯ test/voice.test.ts:319:23
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/21]⎯
 
  FAIL  test/voice.test.ts > privacy and cost in voice (asks 10, 11, 13-15) > speech is priced: Whisper bills at least 10 s, Azure per character
 RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
@@ -97,7 +28,7 @@ RangeError: The value of "offset" is out of range. It must be an integer. Receiv
  ❯ VoiceSession.utterance src/voice/session.ts:111:45
  ❯ test/voice.test.ts:330:21
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/21]⎯
 
  FAIL  test/voice.test.ts > privacy and cost in voice (asks 10, 11, 13-15) > the budget running out between transcript and reply stops before TTS
 RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
@@ -111,7 +42,7 @@ RangeError: The value of "offset" is out of range. It must be an integer. Receiv
  ❯ VoiceSession.utterance src/voice/session.ts:111:45
  ❯ test/voice.test.ts:360:21
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/21]⎯
 
  FAIL  test/voice.test.ts > depth: voice control by voice, /voice status > "Claudius, geh raus" said in the channel makes him leave
 RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
@@ -125,7 +56,7 @@ RangeError: The value of "offset" is out of range. It must be an integer. Receiv
  ❯ VoiceSession.utterance src/voice/session.ts:111:45
  ❯ test/voice.test.ts:377:21
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/21]⎯
 
  FAIL  test/voice.test.ts > depth: voice control by voice, /voice status > "Claudius, komm in Kanal Gaming" moves him, with the speaker as the asker
 RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
@@ -139,7 +70,7 @@ RangeError: The value of "offset" is out of range. It must be an integer. Receiv
  ❯ VoiceSession.utterance src/voice/session.ts:111:45
  ❯ test/voice.test.ts:388:21
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/16]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/21]⎯
 
  FAIL  test/voice.test.ts > depth: voice control by voice, /voice status > /voice shows channel, mode and today's voice cost
 RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
@@ -153,7 +84,7 @@ RangeError: The value of "offset" is out of range. It must be an integer. Receiv
  ❯ VoiceSession.utterance src/voice/session.ts:111:45
  ❯ test/voice.test.ts:398:21
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/16]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/21]⎯
 
  FAIL  test/voice.test.ts > depth: voice control by voice, /voice status > cut test: without the control seam, voice still answers and nothing moves
 RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
@@ -167,7 +98,76 @@ RangeError: The value of "offset" is out of range. It must be an integer. Receiv
  ❯ VoiceSession.utterance src/voice/session.ts:111:45
  ❯ test/voice.test.ts:416:13
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/16]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/21]⎯
+
+ FAIL  test/voice.test.ts > gaps found by planted defects > WAV header carries the right RIFF size
+RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
+ ❯ toWav16kMono src/voice/audio.ts:15:26
+     13|     for (let k = 0; k < 3; k++) {
+     14|       const o = (i / 3 + k) * 4;
+     15|       sum += pcm48stereo.readInt16LE(o) + pcm48stereo.readInt16LE(o + …
+       |                          ^
+     16|     }
+     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
+ ❯ test/voice.test.ts:424:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/21]⎯
+
+ FAIL  test/voice.test.ts > gaps found by planted defects > a gate answer that is not JSON means silence, and the gate is booked as purpose gate
+RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
+ ❯ toWav16kMono src/voice/audio.ts:15:26
+     13|     for (let k = 0; k < 3; k++) {
+     14|       const o = (i / 3 + k) * 4;
+     15|       sum += pcm48stereo.readInt16LE(o) + pcm48stereo.readInt16LE(o + …
+       |                          ^
+     16|     }
+     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
+ ❯ VoiceSession.utterance src/voice/session.ts:111:45
+ ❯ test/voice.test.ts:432:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/21]⎯
+
+ FAIL  test/voice.test.ts > gaps found by planted defects > the gate sees at most the last 10 transcript lines
+RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
+ ❯ toWav16kMono src/voice/audio.ts:15:26
+     13|     for (let k = 0; k < 3; k++) {
+     14|       const o = (i / 3 + k) * 4;
+     15|       sum += pcm48stereo.readInt16LE(o) + pcm48stereo.readInt16LE(o + …
+       |                          ^
+     16|     }
+     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
+ ❯ VoiceSession.utterance src/voice/session.ts:111:45
+ ❯ test/voice.test.ts:443:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/21]⎯
+
+ FAIL  test/voice.test.ts > gaps found by planted defects > leaving while the answer is being prepared plays nothing
+RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
+ ❯ toWav16kMono src/voice/audio.ts:15:26
+     13|     for (let k = 0; k < 3; k++) {
+     14|       const o = (i / 3 + k) * 4;
+     15|       sum += pcm48stereo.readInt16LE(o) + pcm48stereo.readInt16LE(o + …
+       |                          ^
+     16|     }
+     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
+ ❯ VoiceSession.utterance src/voice/session.ts:111:45
+ ❯ test/voice.test.ts:456:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/21]⎯
+
+ FAIL  test/voice.test.ts > gaps found by planted defects > leaving during text to speech plays nothing
+RangeError: The value of "offset" is out of range. It must be an integer. Received 1.3333333333333333
+ ❯ toWav16kMono src/voice/audio.ts:15:26
+     13|     for (let k = 0; k < 3; k++) {
+     14|       const o = (i / 3 + k) * 4;
+     15|       sum += pcm48stereo.readInt16LE(o) + pcm48stereo.readInt16LE(o + …
+       |                          ^
+     16|     }
+     17|     out.writeInt16LE(Math.round(sum / 6), 44 + i * 2);
+ ❯ VoiceSession.utterance src/voice/session.ts:111:45
+ ❯ test/voice.test.ts:469:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/21]⎯
 
 ⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
 
@@ -200,7 +200,7 @@ The last test to run before this error was "barge-in stops playback; switched of
 
 
  Test Files  1 failed (1)
-      Tests  16 failed | 11 passed (27)
+      Tests  21 failed | 11 passed (32)
      Errors  1 error
-   Start at  20:00:52
-   Duration  703ms (tests 59%, import 30%, transform 11%)
+   Start at  20:01:29
+   Duration  637ms (tests 56%, import 31%, transform 13%)

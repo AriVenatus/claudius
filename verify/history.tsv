@@ -135,3 +135,14 @@ ts	id	event	commit	hash	note	result
 2026-12-06T19:00:40Z	voice-privacy-cost	run	499440f	c022fbbf8bb82471	exit 0, 0.8 s	holds
 2026-12-06T19:00:51Z	voice-lifecycle	mutate	499440f	a42d3d4c1863058b	killed 5, survived 25, invalid 0. 30 planted of 172 possible, seed 1. Report in verify/mutation/voice-lifecycle.txt	killed 5 of 30
 2026-12-06T19:01:04Z	voice-privacy-cost	mutate	499440f	c022fbbf8bb82471	killed 24, survived 16, invalid 0. 40 planted of 404 possible, seed 1. Report in verify/mutation/voice-privacy-cost.txt	killed 24 of 40
+2026-12-06T19:01:39Z	voice-privacy-cost	mutate	23f6005	c022fbbf8bb82471	killed 31, survived 9, invalid 0. 40 planted of 404 possible, seed 1. Report in verify/mutation/voice-privacy-cost.txt	killed 31 of 40
+2026-12-06T19:01:45Z	privacy-isolation	run	23f6005	65cdb83d697ab1e8	exit 0, 0.6 s	holds
+2026-12-06T19:01:46Z	admin-gate	run	23f6005	38a3aa1d4ad7f297	exit 0, 0.8 s	holds
+2026-12-06T19:01:47Z	chat-limits	run	23f6005	c2f561d81ba1e741	exit 0, 0.6 s	holds
+2026-12-06T19:01:47Z	fun-rules	run	23f6005	9dbee24bd1caa61e	exit 0, 0.6 s	holds
+2026-12-06T19:01:48Z	privacy-isolation	sync	23f6005	65cdb83d697ab1e8	read phase 2 diff: chat.ts takes a voice flag and voice control; router gains assertBudget/book with the same opted-in user id rule; prompt adds voice tools; isolation unchanged, voice privacy has its own row	holds
+2026-12-06T19:01:48Z	admin-gate	sync	23f6005	38a3aa1d4ad7f297	read phase 2 diff: settingsUi voice selects, custom voice modal (validated), announce toggle; handlers join/leave/voice gated by the voice feature; admin checks unchanged	holds
+2026-12-06T19:01:48Z	chat-limits	sync	23f6005	c2f561d81ba1e741	read phase 2 diff: voice tools join_voice/leave_voice behind feature voice, enabledTools unchanged; tool loop and cost limit unchanged; router.assertBudget reuses the same limit check	holds
+2026-12-06T19:01:48Z	fun-rules	sync	23f6005	9dbee24bd1caa61e	read phase 2 diff: tools/index.ts gained join_voice and leave_voice only; quiz, poll, dice and daily question unchanged	holds
+2026-12-06T19:03:27Z	admin-gate	run	2f5c094	b799d12b90056098	exit 0, 0.8 s	holds
+2026-12-06T19:03:28Z	admin-gate	sync	2f5c094	b799d12b90056098	read the polish commit: settingsUi voice labels and descriptions, join errors private with an admin-only detail text; permission checks unchanged	holds
