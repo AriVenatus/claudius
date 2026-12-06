@@ -16,7 +16,7 @@ import { languageName, t, usd, type Lang } from '../i18n.js';
 import { ConfigError, CostLimitError, guildToday } from '../llm/index.js';
 import type { Profile } from '../memory.js';
 import { canManageUser, chatAllowed, isAdmin, type MemberInfo } from '../permissions.js';
-import { getSettings, setSetting, type FeatureKey, type GuildSettings } from '../settings.js';
+import { dmEnabled, getSettings, setSetting, type FeatureKey, type GuildSettings } from '../settings.js';
 import { randomTool } from '../tools/index.js';
 import { formatMs, parseDuration, parseWhen, TimerError } from '../tools/timers.js';
 import { youtubeSearch } from '../tools/web.js';
@@ -80,8 +80,10 @@ async function command(i: ChatInputCommandInteraction, app: App, s: GuildSetting
   const name = i.commandName;
   const admin = isAdmin(memberInfo(i), s, app.ownerId);
   if (ADMIN_ONLY.has(name) && !admin) return void (await i.reply({ content: t(lang, 'err.admin'), ...ephemeral }));
-  // privacy commands stay available to banned users, so they can still see and delete their data
-  if (!['optin', 'profile', 'forget', 'help'].includes(name) && app.memory.isBanned(i.user.id, i.guildId) && !admin) return void (await i.reply({ content: t(lang, 'err.banned'), ...ephemeral }));
+  // privacy commands stay available to banned users and with DMs off, so everyone can still see and delete their data
+  const privacy = ['optin', 'profile', 'forget', 'help'].includes(name);
+  if (!privacy && !i.guildId && !dmEnabled(app.db)) return void (await i.reply({ content: t(lang, 'err.dmoff'), ...ephemeral }));
+  if (!privacy && app.memory.isBanned(i.user.id, i.guildId) && !admin) return void (await i.reply({ content: t(lang, 'err.banned'), ...ephemeral }));
   const feature = FEATURE_OF[name];
   if (feature && !s.features[feature]) return void (await i.reply({ content: t(lang, 'err.feature'), ...ephemeral }));
   // Mute and the channel allowlist apply to feature commands; privacy and admin commands always work.

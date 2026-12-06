@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { DB } from './db/index.js';
+import { getMeta, setMeta, type DB } from './db/index.js';
 
 const defaults = JSON.parse(readFileSync(new URL('../config/defaults.json', import.meta.url), 'utf8'));
 
@@ -60,3 +60,7 @@ export function setSetting(db: DB, guildId: string | null, path: string, value: 
     .run(guildId ?? 'dm', JSON.stringify(s));
   return s;
 }
+
+/** DMs belong to no server, so this is one global switch, owner only. */
+export const dmEnabled = (db: DB) => getMeta(db, 'dm_disabled') !== '1';
+export const setDmEnabled = (db: DB, on: boolean) => setMeta(db, 'dm_disabled', on ? '0' : '1');

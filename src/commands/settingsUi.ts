@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import type { App } from '../app.js';
 import { t, usd, type Lang } from '../i18n.js';
 import { spentToday, spentTotal } from '../llm/index.js';
-import { getSettings, setSetting, type FeatureKey, type GuildSettings } from '../settings.js';
+import { dmEnabled, getSettings, setDmEnabled, setSetting, type FeatureKey, type GuildSettings } from '../settings.js';
 
 const CATS = ['ai', 'voice', 'persona', 'language', 'features', 'limits', 'permissions'] as const;
 type Cat = (typeof CATS)[number];
@@ -135,6 +135,7 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
         [
           `${t(lang, 'set.perm.role')}: ${s.permissions.adminRoleId ? `<@&${s.permissions.adminRoleId}>` : '—'}`,
           `${t(lang, 'set.perm.channels')}: ${s.permissions.allowedChannels.map((c) => `<#${c}>`).join(' ') || t(lang, 'set.perm.all')}`,
+          `${t(lang, 'set.perm.dm')}: ${t(lang, dmEnabled(app.db) ? 'set.perm.dm.on' : 'set.perm.dm.off')}${isOwner ? '' : ` (${t(lang, 'set.owneronly')})`}`,
           '',
           t(lang, 'set.perm.hint'),
         ].join('\n'),
@@ -142,7 +143,7 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
       comps.push(
         row(new RoleSelectMenuBuilder().setCustomId('set:adminRole').setPlaceholder(t(lang, 'set.perm.role')).setMinValues(0).setMaxValues(1)),
         row(new ChannelSelectMenuBuilder().setCustomId('set:channels').setPlaceholder(t(lang, 'set.perm.channels')).setChannelTypes(ChannelType.GuildText).setMinValues(0).setMaxValues(25)),
-        row(btn('set:channels:clear', t(lang, 'set.perm.clear')), back),
+        row(btn('set:channels:clear', t(lang, 'set.perm.clear')), ...(isOwner ? [btn('set:dm:toggle', t(lang, dmEnabled(app.db) ? 'set.perm.dm.disable' : 'set.perm.dm.enable'))] : []), back),
       );
       break;
   }
@@ -164,7 +165,7 @@ const CAT_OF: Record<string, Cat> = {
   'set:ai:embed': 'ai', 'set:m:models': 'ai', 'set:voice.mode': 'voice', 'set:voice.interjectLevel': 'voice', 'set:toggle:voice.bargeIn': 'voice',
   'set:persona:reset': 'persona', 'set:groupnote:clear': 'persona', 'set:m:persona': 'persona', 'set:language': 'language', 'set:m:tz': 'language', 'set:features': 'features',
   'set:dq.channel': 'features', 'set:m:dqtime': 'features', 'set:m:limits': 'limits', 'set:adminRole': 'permissions', 'set:channels': 'permissions',
-  'set:channels:clear': 'permissions',
+  'set:channels:clear': 'permissions', 'set:dm:toggle': 'permissions',
 };
 
 /** Caller has already checked isAdmin. */
@@ -208,6 +209,10 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
     if (id === 'set:persona:reset') setSetting(app.db, g, 'persona', null);
     if (id === 'set:groupnote:clear' && g) app.memory.clearGroupNote(g);
     if (id === 'set:channels:clear') setSetting(app.db, g, 'permissions.allowedChannels', []);
+    if (id === 'set:dm:toggle') {
+      if (!isOwner) error = t(lang(), 'set.owneronly');
+      else setDmEnabled(app.db, !dmEnabled(app.db));
+    }
     if (id === 'set:ai:embed') {
       if (!isOwner) error = t(lang(), 'set.owneronly');
       else {

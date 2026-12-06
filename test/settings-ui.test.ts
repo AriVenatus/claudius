@@ -110,3 +110,35 @@ describe('limits view shows cost', () => {
     expect(text).toContain('Cost in total: **$2.01**');
   });
 });
+
+describe('DM switch', () => {
+  it('only the owner can turn DMs off; then DM commands are refused except privacy ones', async () => {
+    const { dmEnabled } = await import('../src/settings.js');
+    const { app } = makeApp({ ownerId: 'boss' });
+    const notOwner = fakeInteraction({ kind: 'button', ...admin, customId: 'set:dm:toggle' });
+    await handleInteraction(notOwner.i, app);
+    expect(dmEnabled(app.db)).toBe(true);
+    expect(footer(notOwner.replies[0])).toMatch(/Owner/);
+    const owner = fakeInteraction({ kind: 'button', userId: 'boss', manageGuild: true, customId: 'set:dm:toggle' });
+    await handleInteraction(owner.i, app);
+    expect(dmEnabled(app.db)).toBe(false);
+    const inDm = (commandName: string) => {
+      const f = fakeInteraction({ kind: 'command', userId: 'u', commandName, options: { sides: 6, count: 1 } });
+      f.i.guildId = null;
+      f.i.guild = null;
+      return f;
+    };
+    const dice = inDm('dice');
+    await handleInteraction(dice.i, app);
+    expect(JSON.stringify(dice.replies[0])).toMatch(/Direktnachrichten sind bei mir gerade ausgeschaltet/);
+    const help = inDm('help');
+    await handleInteraction(help.i, app);
+    expect(JSON.stringify(help.replies[0])).not.toMatch(/ausgeschaltet/);
+    // on a server nothing changes
+    const onServer = fakeInteraction({ kind: 'command', userId: 'u', commandName: 'dice', options: { sides: 6, count: 1 } });
+    await handleInteraction(onServer.i, app);
+    expect(JSON.stringify(onServer.replies[0])).not.toMatch(/Direktnachrichten/);
+    await handleInteraction(fakeInteraction({ kind: 'button', userId: 'boss', manageGuild: true, customId: 'set:dm:toggle' }).i, app);
+    expect(dmEnabled(app.db)).toBe(true);
+  });
+});

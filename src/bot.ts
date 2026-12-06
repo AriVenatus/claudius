@@ -7,7 +7,7 @@ import { t } from './i18n.js';
 import { ConfigError, CostLimitError } from './llm/index.js';
 import { chatAllowed } from './permissions.js';
 import { syncProfile } from './profile.js';
-import { getSettings } from './settings.js';
+import { dmEnabled, getSettings } from './settings.js';
 import type { TimerRow } from './tools/timers.js';
 
 export function createClient(): Client {
@@ -49,6 +49,7 @@ export async function onMessage(msg: Message, app: App, botId: string): Promise<
   if (msg.author.bot || !msg.content || !(await isAddressed(msg, botId))) return;
   if (app.memory.isBanned(msg.author.id, msg.guildId)) return;
   const s = getSettings(app.db, msg.guildId);
+  if (!msg.guildId && !dmEnabled(app.db)) return void (await msg.reply(t(s.language, 'err.dmoff')).catch(() => {}));
   const parentId = msg.channel.isThread() ? msg.channel.parentId : null;
   const allowed = chatAllowed(s, parentId ?? msg.channelId);
   if (allowed !== 'ok') return;

@@ -1,5 +1,6 @@
 {
   "err.admin": "Only admins can do that.",
+  "err.dmoff": "Direct messages are switched off for me right now. Talk to me on the server. /profile and /forget still work here.",
   "err.banned": "You are blocked from using Claudius here.",
   "err.cost": "I've used up today's budget. Back tomorrow. 💸",
   "err.feature": "That feature is turned off on this server.",
@@ -91,6 +92,11 @@
   "set.perm.channels": "Channels where Claudius chats",
   "set.perm.all": "all channels",
   "set.perm.clear": "Allow all channels",
+  "set.perm.dm": "Direct messages (all servers)",
+  "set.perm.dm.on": "on",
+  "set.perm.dm.off": "off",
+  "set.perm.dm.enable": "Turn DMs on",
+  "set.perm.dm.disable": "Turn DMs off",
   "set.perm.hint": "Admins are: the bot owner, the admin role, and everyone with Manage Server. Admin commands are hidden from others; show them to the admin role under Server Settings → Integrations → Claudius.",
   "feat.search": "Web search",
   "feat.youtube": "YouTube",

@@ -1,5 +1,6 @@
 {
   "err.admin": "Das dürfen nur Admins.",
+  "err.dmoff": "Direktnachrichten sind bei mir gerade ausgeschaltet. Schreib mir auf dem Server. /profil und /vergiss gehen auch hier.",
   "err.banned": "Du bist für Claudius hier gesperrt.",
   "err.cost": "Mein Tagesbudget ist aufgebraucht. Morgen wieder. 💸",
   "err.feature": "Diese Funktion ist auf diesem Server ausgeschaltet.",
@@ -91,6 +92,11 @@
   "set.perm.channels": "Channels, in denen Claudius chattet",
   "set.perm.all": "alle Channels",
   "set.perm.clear": "Alle Channels erlauben",
+  "set.perm.dm": "Direktnachrichten (alle Server)",
+  "set.perm.dm.on": "an",
+  "set.perm.dm.off": "aus",
+  "set.perm.dm.enable": "DMs einschalten",
+  "set.perm.dm.disable": "DMs ausschalten",
   "set.perm.hint": "Admins sind: der Bot-Owner, die Admin-Rolle und alle mit „Server verwalten“. Die Admin-Befehle sind für andere ausgeblendet; für die Admin-Rolle unter Servereinstellungen → Integrationen → Claudius freigeben.",
   "feat.search": "Websuche",
   "feat.youtube": "YouTube",
