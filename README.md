@@ -15,7 +15,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 | **Chat** | Answers when you @mention it, reply to it, or DM it (the owner can switch DMs off). German and English. |
 | **Memory per user** | After `/optin`: facts, a style profile and short summaries of past chats, recalled by meaning. |
 | **Mirroring** | Cheeky with cheeky people, polite with polite ones. Fixed hard limits (below) always apply. |
-| **GIFs & emojis** | When something is funny, he adds a GIF (GIPHY) that fits the situation to his reply, also in the text chat while you talk in voice. Reacts with emojis, including your server's own. |
+| **GIFs & emojis** | When something is funny, he adds a GIF (GIPHY) that fits the situation to his reply when you write with him (not while talking in voice). Reacts with emojis, including your server's own. |
 | **Research** | Web search (Tavily) and YouTube search: link, title and thumbnail posted to the chat. No playback. |
 | **Time** | Several named timers, a stopwatch and reminders. They survive restarts. |
 | **Fun** | `/roastme`, `/quiz` with scores, `/poll` (also from a plain sentence), dice, coin, random pick, `/summary`, question of the day. |

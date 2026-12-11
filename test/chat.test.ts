@@ -290,11 +290,27 @@ describe('GIFs, reactions and server emojis', () => {
 });
 
 describe('GIFs when something is funny', () => {
-  it('text chat asks for a fitting GIF on funny moments, voice may post one to the chat too', () => {
+  it('text chat asks for a fitting GIF on funny moments, voice never mentions GIFs', () => {
     const text = buildSystemPrompt({ ...base, profile: {} });
     expect(text).toMatch(/When something is funny .* add a GIF that fits the situation \(send_gif\)/);
     expect(text).not.toMatch(/occasional GIF/);
     const voice = buildSystemPrompt({ ...base, profile: {}, voice: true });
-    expect(voice).toMatch(/said in voice is funny, you may also post a GIF that fits the situation to the text chat/);
+    expect(voice).not.toMatch(/GIF|send_gif/);
+  });
+
+  it('in voice the GIF tool is not offered, and a call to it anyway posts nothing', async () => {
+    const { app, fake } = makeApp();
+    app.chat['keys'].giphy = 'k';
+    let searched = false;
+    const f = (async () => ((searched = true), new Response(JSON.stringify({ data: [{ url: 'https://giphy.com/gifs/x' }] })))) as unknown as typeof fetch;
+    fake.push({ toolCalls: [{ id: 't1', name: 'send_gif', args: { query: 'lol' } }] });
+    fake.push('haha');
+    const r = await app.chat.handle({ ...msg('u', 'der war gut'), voice: true }, { fetch: f });
+    expect((fake.calls[0].tools ?? []).map((t) => t.name)).not.toContain('send_gif');
+    expect(r.gifs).toEqual([]);
+    expect(searched).toBe(false);
+    fake.push('ok');
+    await app.chat.handle(msg('u', 'der war gut'), { fetch: f });
+    expect((fake.calls.at(-1)!.tools ?? []).map((t) => t.name)).toContain('send_gif');
   });
 });

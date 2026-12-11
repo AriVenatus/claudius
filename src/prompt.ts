@@ -59,7 +59,6 @@ export function buildSystemPrompt(i: PromptInput): string {
   }
   if (i.groupNote) sections.push(`Server group notes (shared, general):\n${i.groupNote}`);
   sections.push('Use tools when they help: web search, YouTube search, timers, reminders, stopwatch, dice, joining or leaving a voice channel. Never invent search results.');
-  if (i.voice) sections.push('When something said in voice is funny, you may also post a GIF that fits the situation to the text chat (send_gif); keep talking normally.');
   if (!i.voice) {
     sections.push('In text chat, emojis and emoji reactions (react) are welcome when they fit. When something is funny (a joke, a fail, a roast, a win, an awkward moment), add a GIF that fits the situation (send_gif) to your written reply.');
     if (i.emojis?.length) sections.push(`This server's own emojis (write them exactly like this): ${i.emojis.slice(0, 40).join(' ')}`);

@@ -15,7 +15,7 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 | **Chat** | Antwortet auf @Erwähnung, auf Antworten auf seine Nachrichten und per DM (DMs kann der Owner ausschalten). Deutsch und Englisch. |
 | **Gedächtnis pro User** | Nach `/optin`: Fakten, Stil-Profil und kurze Zusammenfassungen früherer Gespräche. Abgerufen wird nach Bedeutung. |
 | **Spiegeln** | Frech zu Frechen, höflich zu Höflichen. Feste Grenzen (siehe unten) gelten immer. |
-| **GIFs & Emojis** | Wenn etwas lustig ist, schickt er zu seiner Antwort ein GIF (GIPHY), das zur Situation passt, auch in den Text-Chat, während ihr im Voice redet. Reagiert mit Emojis, auch mit den eigenen eures Servers. |
+| **GIFs & Emojis** | Wenn etwas lustig ist, schickt er zu seiner Antwort ein GIF (GIPHY), das zur Situation passt, wenn ihr mit ihm schreibt (nicht beim Reden im Voice). Reagiert mit Emojis, auch mit den eigenen eures Servers. |
 | **Recherche** | Websuche (Tavily) und YouTube-Suche: Link, Titel und Vorschaubild kommen in den Chat. Kein Abspielen. |
 | **Zeit** | Mehrere benannte Timer, Stoppuhr, Erinnerungen. Überleben einen Neustart. |
 | **Spaß** | `/roastme`, `/quiz` mit Punktestand, `/umfrage` (auch aus einem Satz), Würfel, Münze, Zufallsauswahl, `/zusammenfassung`, Tagesfrage. |

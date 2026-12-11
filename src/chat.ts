@@ -113,7 +113,8 @@ export class Chat {
     let reacted = false;
     const ctx: ToolCtx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], gifs: [] as string[], fetch: opts.fetch, now: opts.now, voice: opts.voice, messenger: opts.messenger, mod: opts.mod,
       react: opts.react ? async (emoji: string) => (await opts.react!(emoji), (reacted = true), 'Reacted.') : undefined };
-    const tools = enabledTools(s).map(({ name, description, parameters }) => ({ name, description, parameters }));
+    // GIFs belong to typed chat only, never to a voice conversation
+    const tools = enabledTools(s).filter((t) => !(m.voice && t.name === 'send_gif')).map(({ name, description, parameters }) => ({ name, description, parameters }));
     const cost = { guildId: m.guildId, userId: m.userId, purpose: 'chat', limitUsd: s.limits.dailyCostUsd };
 
     let text = '';
@@ -126,7 +127,7 @@ export class Chat {
       }
       messages.push({ role: 'assistant', content: res.content, toolCalls: res.toolCalls });
       for (const c of res.toolCalls)
-        messages.push({ role: 'tool', toolCallId: c.id, name: c.name, content: await runTool(c.name, c.args, ctx) });
+        messages.push({ role: 'tool', toolCallId: c.id, name: c.name, content: m.voice && c.name === 'send_gif' ? 'Tool send_gif is not available.' : await runTool(c.name, c.args, ctx) });
     }
 
     this.remember(m.channelId, { userId: m.userId, name: m.userName, role: 'user', content: m.text });
