@@ -40,12 +40,12 @@ export function mirrorInstruction(p: Profile): string {
 export function buildSystemPrompt(i: PromptInput): string {
   const sections = [
     i.personaOverride?.trim() || personaFile(i.lang),
-    `Default language: ${i.lang === 'de' ? 'German' : 'English'}. Always reply in the language the user writes in.`,
+    `Default language: ${i.lang === 'de' ? 'German' : 'English'}. Reply in German or English, whichever the user writes or speaks. Never switch to another language and do not make languages a topic unless someone asks. A line in another language or gibberish is most likely a transcription error: ignore it, do not comment on it.`,
     `Current time: ${i.now.toLocaleString('sv-SE', { timeZone: i.timezone })} (${i.timezone}).`,
     i.voice
       ? 'You are speaking in a voice channel: answer in 1-3 short spoken sentences, no markdown, no links.'
       : 'You are chatting in Discord text. Keep answers short unless asked for detail. Markdown is fine.',
-    `You are talking to ${i.userName}.`,
+    `You are talking to ${i.userName}. Several people talk here: every line from a person starts with their name ("Name: text"). Keep track of who said what, answer the person who spoke last, and never put words or facts of one person into another person's mouth. If you are not sure who said something, ask instead of guessing.`,
   ];
   if (!i.optedIn)
     sections.push(

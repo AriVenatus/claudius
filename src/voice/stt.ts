@@ -48,6 +48,12 @@ export class GroqSTT implements STT {
     // Whisper invents lines for breathing, clicks or music; drop them so they cost no gate call and get no answer
     if (j.segments?.length && j.segments.every((s) => (s.no_speech_prob ?? 0) > 0.6)) return { text: '' };
     if (PHANTOMS.test(text)) return { text: '' };
+    // the group speaks German and English; "French" or "Icelandic" is Whisper mishearing noise or mumbling, and
+    // answering it pulled whole conversations into talk about other languages
+    if (j.language && !normLang(j.language)) {
+      console.log(`voice: dropped a line Whisper heard as ${j.language}`);
+      return { text: '' };
+    }
     return { text, language: normLang(j.language) };
   }
 }

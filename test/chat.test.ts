@@ -314,3 +314,17 @@ describe('GIFs when something is funny', () => {
     expect((fake.calls.at(-1)!.tools ?? []).map((t) => t.name)).toContain('send_gif');
   });
 });
+
+describe('language, speakers and mood', () => {
+  it('the prompt keeps him in German or English, keeps speakers apart, and the persona reads the room', () => {
+    const p = buildSystemPrompt({ ...base, profile: {} });
+    expect(p).toMatch(/Reply in German or English/);
+    expect(p).toMatch(/Never switch to another language and do not make languages a topic/);
+    expect(p).toMatch(/transcription error: ignore it/);
+    expect(p).toMatch(/Keep track of who said what/);
+    expect(p).toMatch(/never put words or facts of one person into another person's mouth/);
+    expect(p).toMatch(/Lies die Stimmung und pass dich an/);
+    expect(p).toMatch(/einfühlsam, nett und ehrlich/);
+    expect(buildSystemPrompt({ ...base, lang: 'en', profile: {} })).toMatch(/Read the room and adapt/);
+  });
+});

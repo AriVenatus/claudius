@@ -912,3 +912,38 @@ describe('message_user when both are in his voice channel', () => {
     expect(await m.send('Tevez', 'hi')).toMatch(/No server member called "Tevez". Close names: Tewes/);
   });
 });
+
+describe('always-on without his name', () => {
+  it('answers lines without "Claudius" whenever the gate says so, again and again, with the right speaker', async () => {
+    const v = await joined({ mode: 'always', level: 'normal' });
+    v.stt.say('ich hab heute drei Pizzen gegessen', 'de');
+    v.fake.push('{"speak": true}');
+    v.fake.push('Drei? Respekt.');
+    await v.session.utterance('a', 'Ari', speech());
+    v.stt.say('und ich hab im Ranked verloren', 'de');
+    v.fake.push('{"speak": true}');
+    v.fake.push((req) => {
+      // the answering model gets the new speaker as the last line and Ari's line as context
+      expect(String(req.messages.at(-1)!.content)).toBe('Bea: und ich hab im Ranked verloren');
+      expect(String(req.messages[0].content)).toMatch(/You are talking to Bea/);
+      return 'Wieder mal.';
+    });
+    await v.session.utterance('bea', 'Bea', speech());
+    expect(v.fake.calls.filter((c) => c.json)).toHaveLength(2); // the gate ran for both lines, no name needed
+    expect(v.tts.calls.map((c) => c.text)).toEqual(['Drei? Respekt.', 'Wieder mal.']);
+  });
+});
+
+describe('only German and English are heard', () => {
+  it('a line Whisper heard as another language is dropped, German and English stay', async () => {
+    const { GroqSTT } = await import('../src/voice/stt.js');
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const answer = (j: object) => (async () => new Response(JSON.stringify(j), { status: 200 })) as unknown as typeof fetch;
+    const seg = [{ no_speech_prob: 0.05 }];
+    expect((await new GroqSTT('k', answer({ text: 'Já, takk fyrir', language: 'icelandic', segments: seg })).transcribe(Buffer.alloc(44))).text).toBe('');
+    expect((await new GroqSTT('k', answer({ text: 'Oui, c’est ça', language: 'french', segments: seg })).transcribe(Buffer.alloc(44))).text).toBe('');
+    expect(await new GroqSTT('k', answer({ text: 'na klar', language: 'german', segments: seg })).transcribe(Buffer.alloc(44))).toEqual({ text: 'na klar', language: 'de' });
+    expect(await new GroqSTT('k', answer({ text: 'sure thing', language: 'english', segments: seg })).transcribe(Buffer.alloc(44))).toEqual({ text: 'sure thing', language: 'en' });
+    log.mockRestore();
+  });
+});
