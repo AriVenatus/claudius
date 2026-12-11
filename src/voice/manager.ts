@@ -1,6 +1,7 @@
 import { t } from '../i18n.js';
 import { getSettings } from '../settings.js';
 import { makeMessenger, type ChannelRef, type MemberRef } from '../tools/messenger.js';
+import { makeVoiceMod, type ModOps } from '../tools/moderation.js';
 import type { VideoResult } from '../tools/web.js';
 import { VoiceSession, type VoiceEnv, type VoiceIO } from './session.js';
 
@@ -32,6 +33,8 @@ export interface GuildPort {
   members(): MemberRef[];
   /** Text channels a member can see and Claudius can write in. */
   textChannels(userId: string): ChannelRef[];
+  /** Mute, move and kick members; absent in fakes that do not test it. */
+  modOps?(logChannelId: string): ModOps;
 }
 
 export type JoinResult = { ok: true; channel: string } | { ok: false; reason: 'no_keys' | 'not_in_voice' | 'not_found' | 'no_access' | 'not_joinable' | 'feature_off' };
@@ -61,7 +64,7 @@ export class VoiceManager {
   private connecting = new Map<string, Promise<JoinResult>>();
 
   constructor(
-    private env: Omit<VoiceEnv, 'post' | 'stt' | 'tts'>,
+    private env: Omit<VoiceEnv, 'post' | 'stt' | 'tts'> & { ownerId?: string },
     /** null when GROQ_API_KEY or AZURE_SPEECH_KEY/REGION is missing. */
     private speech: Pick<VoiceEnv, 'stt' | 'tts'> | null,
   ) {}
@@ -139,6 +142,13 @@ export class VoiceManager {
             currentChannelId: textChannelId,
             post: (channelId, text, mention) => port.send(channelId, text, [], mention),
           }),
+        // "Claudius, mute Ben" and his own mute or kick: notes go to the text channel he was called from
+        mod: port.modOps
+          ? (userId) => {
+              const p = getSettings(this.env.db, port.id).permissions;
+              return makeVoiceMod({ guildId: port.id, requesterId: userId, modRoleId: p.modRoleId, adminRoleId: p.adminRoleId, ownerId: this.env.ownerId, ops: port.modOps!(textChannelId) });
+            }
+          : undefined,
       },
       port.id,
       target.id,

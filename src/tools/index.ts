@@ -1,6 +1,7 @@
 import type { ToolDef } from '../llm/types.js';
 import type { GuildSettings } from '../settings.js';
 import type { Messenger } from './messenger.js';
+import type { VoiceMod } from './moderation.js';
 import { formatMs, parseWhen, type Timers } from './timers.js';
 import { giphySearch, tavilySearch, youtubeSearch, type VideoResult } from './web.js';
 
@@ -25,6 +26,8 @@ export interface ToolCtx {
   voice?: VoiceControl;
   /** Pinging a server member on request; only present on servers. */
   messenger?: Messenger;
+  /** Muting, moving and kicking in voice; only present on servers. */
+  mod?: VoiceMod;
 }
 
 export interface VoiceControl {
@@ -197,6 +200,44 @@ export const TOOLS: Tool[] = [
     async run(_args, ctx) {
       if (!ctx.voice) return 'Voice is not available here (only on servers).';
       return ctx.voice.leave();
+    },
+  },
+  {
+    name: 'moderate_voice',
+    feature: 'voiceMod',
+    description: 'Carry out a moderator\'s order: server-mute, unmute, move to another voice channel, or disconnect a member from voice. Only members with the moderator role may order this; the tool checks. For your own decisions use mute_member, unmute_member or kick_member.',
+    parameters: obj({ action: { type: 'string', enum: ['mute', 'unmute', 'move', 'kick'] }, user: str('the member, as named by the asker'), channel: str('target voice channel name, only for move') }, ['action', 'user']),
+    async run({ action, user, channel }, ctx) {
+      if (!ctx.mod) return 'Voice moderation only works on a server.';
+      if (!['mute', 'unmute', 'move', 'kick'].includes(action)) return 'Unknown action.';
+      return ctx.mod.order(action, String(user), channel ? String(channel) : undefined);
+    },
+  },
+  {
+    name: 'mute_member',
+    feature: 'autoMute',
+    description: `Server-mute someone in voice, on your own judgment: when someone insults, harasses or spams, or when people in the chat talk you into it and you find it fair or funny. Pick the length yourself (1-60 minutes). Use this or kick_member for one person, not both. Banter that fits how someone usually talks is no reason.`,
+    parameters: obj({ user: str('the member, by name'), minutes: { type: 'number', description: 'mute length in minutes, 1-60' }, reason: str('short reason, shown in the chat') }, ['user', 'minutes', 'reason']),
+    async run({ user, minutes, reason }, ctx) {
+      return ctx.mod ? ctx.mod.punish('mute', String(user), String(reason ?? ''), Number(minutes)) : 'Only works on a server.';
+    },
+  },
+  {
+    name: 'unmute_member',
+    feature: 'autoMute',
+    description: 'Lift a mute early, on your own judgment: for example when the muted person apologises and you accept it, or when you changed your mind.',
+    parameters: obj({ user: str('the member, by name') }, ['user']),
+    async run({ user }, ctx) {
+      return ctx.mod ? ctx.mod.pardon(String(user)) : 'Only works on a server.';
+    },
+  },
+  {
+    name: 'kick_member',
+    feature: 'autoKick',
+    description: `Disconnect someone from the voice channel, on your own judgment: for serious or persistent abuse, or when people talk you into it and you find it fair. Use this or mute_member for one person, not both.`,
+    parameters: obj({ user: str('the member, by name'), reason: str('short reason, shown in the chat') }, ['user', 'reason']),
+    async run({ user, reason }, ctx) {
+      return ctx.mod ? ctx.mod.punish('kick', String(user), String(reason ?? '')) : 'Only works on a server.';
     },
   },
 ];

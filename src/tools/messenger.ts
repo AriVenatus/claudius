@@ -19,7 +19,7 @@ export const MESSAGES_PER_HOUR = 5;
 const HOUR = 3_600_000;
 const sentBy = new Map<string, number[]>(); // guild:requester -> send times, RAM only
 
-const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
+export const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** Exact name first, then a name that starts with or contains it (3+ letters). Several hits: ambiguous. */
 export function findMember(members: MemberRef[], query: string): MemberRef | MemberRef[] | null {

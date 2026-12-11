@@ -22,7 +22,7 @@ import { dmEnabled, getSettings, setDmEnabled, setSetting, type FeatureKey, type
 
 const CATS = ['ai', 'voice', 'persona', 'language', 'features', 'limits', 'permissions'] as const;
 type Cat = (typeof CATS)[number];
-const FEATURES: FeatureKey[] = ['search', 'youtube', 'timers', 'roastme', 'quiz', 'poll', 'dice', 'summary', 'dailyQuestion', 'groupNote', 'voice', 'messageUser', 'gifs'];
+const FEATURES: FeatureKey[] = ['search', 'youtube', 'timers', 'roastme', 'quiz', 'poll', 'dice', 'summary', 'dailyQuestion', 'groupNote', 'voice', 'messageUser', 'gifs', 'voiceMod', 'autoMute', 'autoKick'];
 
 /** A short list of Azure neural voices per language; any other one can be typed in (set:voice:custom). */
 export const VOICES: Record<'de' | 'en', [string, 'male' | 'female'][]> = {
@@ -166,6 +166,7 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
       e.setDescription(
         [
           `${t(lang, 'set.perm.role')}: ${s.permissions.adminRoleId ? `<@&${s.permissions.adminRoleId}>` : '—'}`,
+          `${t(lang, 'set.perm.modRole')}: ${s.permissions.modRoleId ? `<@&${s.permissions.modRoleId}>` : '—'}`,
           `${t(lang, 'set.perm.channels')}: ${s.permissions.allowedChannels.map((c) => `<#${c}>`).join(' ') || t(lang, 'set.perm.all')}`,
           `${t(lang, 'set.perm.msgChannel')}: ${s.permissions.messageChannelId ? `<#${s.permissions.messageChannelId}>` : t(lang, 'set.perm.msgChannel.current')}`,
           `${t(lang, 'set.perm.dm')}: ${t(lang, dmEnabled(app.db) ? 'set.perm.dm.on' : 'set.perm.dm.off')}${isOwner ? '' : ` (${t(lang, 'set.owneronly')})`}`,
@@ -175,6 +176,7 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
       );
       comps.push(
         row(new RoleSelectMenuBuilder().setCustomId('set:adminRole').setPlaceholder(t(lang, 'set.perm.role')).setMinValues(0).setMaxValues(1)),
+        row(new RoleSelectMenuBuilder().setCustomId('set:modRole').setPlaceholder(t(lang, 'set.perm.modRole')).setMinValues(0).setMaxValues(1)),
         row(new ChannelSelectMenuBuilder().setCustomId('set:channels').setPlaceholder(t(lang, 'set.perm.channels')).setChannelTypes(ChannelType.GuildText).setMinValues(0).setMaxValues(25)),
         row(new ChannelSelectMenuBuilder().setCustomId('set:msgChannel').setPlaceholder(t(lang, 'set.perm.msgChannel')).setChannelTypes(ChannelType.GuildText).setMinValues(0).setMaxValues(1)),
         row(btn('set:channels:clear', t(lang, 'set.perm.clear')), ...(isOwner ? [btn('set:dm:toggle', t(lang, dmEnabled(app.db) ? 'set.perm.dm.disable' : 'set.perm.dm.enable'))] : []), back),
@@ -199,7 +201,7 @@ const CAT_OF: Record<string, Cat> = {
   'set:ai:embed': 'ai', 'set:m:models': 'ai', 'set:voice.mode': 'voice', 'set:voice.interjectLevel': 'voice', 'set:toggle:voice.bargeIn': 'voice',
   'set:toggle:voice.announce': 'voice', 'set:voice.voiceDe': 'voice', 'set:voice.voiceEn': 'voice', 'set:m:voices': 'voice',
   'set:persona:reset': 'persona', 'set:groupnote:clear': 'persona', 'set:m:persona': 'persona', 'set:language': 'language', 'set:m:tz': 'language', 'set:features': 'features',
-  'set:dq.channel': 'features', 'set:m:dqtime': 'features', 'set:m:limits': 'limits', 'set:adminRole': 'permissions', 'set:channels': 'permissions',
+  'set:dq.channel': 'features', 'set:m:dqtime': 'features', 'set:m:limits': 'limits', 'set:adminRole': 'permissions', 'set:modRole': 'permissions', 'set:channels': 'permissions',
   'set:channels:clear': 'permissions', 'set:msgChannel': 'permissions', 'set:dm:toggle': 'permissions',
 };
 
@@ -248,7 +250,7 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
     if (id === 'set:channels') setSetting(app.db, g, 'permissions.allowedChannels', [...i.values]);
     if (id === 'set:msgChannel') setSetting(app.db, g, 'permissions.messageChannelId', i.values[0] ?? null);
   } else if (i.isRoleSelectMenu()) {
-    setSetting(app.db, g, 'permissions.adminRoleId', i.values[0] ?? null);
+    setSetting(app.db, g, id === 'set:modRole' ? 'permissions.modRoleId' : 'permissions.adminRoleId', i.values[0] ?? null);
   } else if (i.isButton()) {
     if (id === 'set:toggle:voice.bargeIn') setSetting(app.db, g, 'voice.bargeIn', !s.voice.bargeIn);
     if (id === 'set:toggle:voice.announce') setSetting(app.db, g, 'voice.announce', !s.voice.announce);

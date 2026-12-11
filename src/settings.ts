@@ -4,7 +4,7 @@ import { getMeta, setMeta, type DB } from './db/index.js';
 const defaults = JSON.parse(readFileSync(new URL('../config/defaults.json', import.meta.url), 'utf8'));
 
 export type FeatureKey =
-  | 'search' | 'youtube' | 'timers' | 'roastme' | 'quiz' | 'poll' | 'dice' | 'summary' | 'dailyQuestion' | 'groupNote' | 'voice' | 'messageUser' | 'gifs';
+  | 'search' | 'youtube' | 'timers' | 'roastme' | 'quiz' | 'poll' | 'dice' | 'summary' | 'dailyQuestion' | 'groupNote' | 'voice' | 'messageUser' | 'gifs' | 'voiceMod' | 'autoMute' | 'autoKick';
 
 export interface GuildSettings {
   language: 'de' | 'en';
@@ -15,7 +15,7 @@ export interface GuildSettings {
   features: Record<FeatureKey, boolean>;
   dailyQuestion: { channelId: string | null; time: string };
   limits: { dailyCostUsd: number };
-  permissions: { adminRoleId: string | null; allowedChannels: string[]; messageChannelId: string | null };
+  permissions: { adminRoleId: string | null; modRoleId: string | null; allowedChannels: string[]; messageChannelId: string | null };
   mutedUntil: number;
 }
 

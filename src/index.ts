@@ -64,7 +64,7 @@ const app: App = {
   keys,
   ownerId: env.OWNER_ID || undefined,
   chat,
-  voice: new VoiceManager({ db, llm, chat, memory }, speech),
+  voice: new VoiceManager({ db, llm, chat, memory, ownerId: env.OWNER_ID || undefined }, speech),
   apiEmbeddingsAvailable,
   embedderChoice: () => choice,
   async switchEmbedder(next) {

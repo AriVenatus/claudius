@@ -191,5 +191,9 @@
   "feat.messageUser": "User anschreiben (auf Zuruf)",
   "set.perm.msgChannel": "Standard-Channel für Nachrichten auf Zuruf",
   "set.perm.msgChannel.current": "der Channel, aus dem die Bitte kommt",
-  "feat.gifs": "GIFs (GIPHY)"
+  "feat.gifs": "GIFs (GIPHY)",
+  "feat.voiceMod": "Voice-Moderation auf Zuruf (Mod-Rolle)",
+  "feat.autoMute": "Selbst muten bei Beleidigungen (5 Min.)",
+  "feat.autoKick": "Selbst aus dem Voice kicken bei schweren Fällen",
+  "set.perm.modRole": "Mod-Rolle (darf Claudius muten, verschieben, kicken lassen)"
 }

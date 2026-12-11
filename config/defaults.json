@@ -28,7 +28,10 @@
     "groupNote": true,
     "voice": true,
     "messageUser": true,
-    "gifs": true
+    "gifs": true,
+    "voiceMod": true,
+    "autoMute": true,
+    "autoKick": true
   },
   "dailyQuestion": {
     "channelId": null,
@@ -39,6 +42,7 @@
   },
   "permissions": {
     "adminRoleId": null,
+    "modRoleId": null,
     "allowedChannels": [],
     "messageChannelId": null
   },

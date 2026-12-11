@@ -14,6 +14,7 @@ import prism from 'prism-media';
 import { videoEmbeds } from '../commands/handlers.js';
 import { monoToStereo, monoToStereoStream, RATE } from './audio.js';
 import type { ChannelRef, MemberRef } from '../tools/messenger.js';
+import type { ModOps } from '../tools/moderation.js';
 import type { GuildPort } from './manager.js';
 import type { VoiceSession } from './session.js';
 
@@ -32,6 +33,31 @@ export const textChannelsFor = (guild: Guild, userId: string): ChannelRef[] => {
     .filter((c) => c.type === ChannelType.GuildText && c.permissionsFor(member).has(PermissionFlagsBits.ViewChannel) && c.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]))
     .map((c) => ({ id: c.id, name: c.name }));
 };
+
+/** Mute, move and kick through discord.js; needs the "Mute Members" and "Move Members" permissions. Notes go to logChannelId. */
+export function modOps(guild: Guild, logChannelId: string): ModOps {
+  const member = (id: string) => {
+    const m = guild.members.cache.get(id);
+    if (!m) throw new Error('member not found');
+    return m;
+  };
+  return {
+    members: () => guildMembers(guild),
+    voiceChannelOf: (id) => guild.voiceStates.cache.get(id)?.channelId ?? null,
+    voiceChannels: () => [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildVoice).map((c) => ({ id: c.id, name: c.name })),
+    info: (id) => {
+      const m = guild.members.cache.get(id);
+      return m ? { roleIds: [...m.roles.cache.keys()], manageGuild: m.permissions.has(PermissionFlagsBits.ManageGuild) } : null;
+    },
+    mute: async (id, on, reason) => void (await member(id).voice.setMute(on, reason)),
+    move: async (id, channelId, reason) => void (await member(id).voice.setChannel(channelId, reason)),
+    kick: async (id, reason) => void (await member(id).voice.disconnect(reason)),
+    async log(text) {
+      const ch = guild.channels.cache.get(logChannelId);
+      if (ch?.isSendable()) await ch.send({ content: text.slice(0, 2000), allowedMentions: { parse: [] } });
+    },
+  };
+}
 
 const MAX_UTTERANCE_BYTES = 30 * RATE * 4; // 30 s of 48 kHz stereo s16le
 
@@ -123,6 +149,7 @@ export function guildPort(guild: Guild, onDisconnect: () => void): GuildPort {
     },
 
     members: () => guildMembers(guild),
+    modOps: (logChannelId) => modOps(guild, logChannelId),
     textChannels: (userId) => textChannelsFor(guild, userId),
     async send(channelId, text, videos, mentionUserId) {
       const ch = guild.channels.cache.get(channelId);

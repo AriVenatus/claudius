@@ -6,6 +6,7 @@ import { buildSystemPrompt } from './prompt.js';
 import { getSettings } from './settings.js';
 import { enabledTools, runTool, type ToolCtx, type VoiceControl } from './tools/index.js';
 import type { Messenger } from './tools/messenger.js';
+import type { VoiceMod } from './tools/moderation.js';
 import type { Timers } from './tools/timers.js';
 import type { VideoResult } from './tools/web.js';
 
@@ -81,7 +82,7 @@ export class Chat {
     for (const [k, l] of this.recent) this.recent.set(k, l.filter((x) => x.userId !== userId));
   }
 
-  async handle(m: Incoming, opts: { fetch?: typeof fetch; now?: number; voice?: VoiceControl; messenger?: Messenger; react?: (emoji: string) => Promise<void> } = {}): Promise<Reply> {
+  async handle(m: Incoming, opts: { fetch?: typeof fetch; now?: number; voice?: VoiceControl; messenger?: Messenger; mod?: VoiceMod; react?: (emoji: string) => Promise<void> } = {}): Promise<Reply> {
     const s = getSettings(this.db, m.guildId);
     const optedIn = this.memory.isOptedIn(m.userId);
     const profile: Profile = optedIn ? this.memory.getProfile(m.userId) : {};
@@ -110,7 +111,7 @@ export class Chat {
     const messages: ChatMessage[] = [{ role: 'system', content: system }, ...history, ...around, { role: 'user', content: `${m.userName}: ${m.text}` }];
 
     let reacted = false;
-    const ctx: ToolCtx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], gifs: [] as string[], fetch: opts.fetch, now: opts.now, voice: opts.voice, messenger: opts.messenger,
+    const ctx: ToolCtx = { userId: m.userId, guildId: m.guildId, channelId: m.channelId, settings: s, timers: this.timers, keys: this.keys, videos: [] as VideoResult[], gifs: [] as string[], fetch: opts.fetch, now: opts.now, voice: opts.voice, messenger: opts.messenger, mod: opts.mod,
       react: opts.react ? async (emoji: string) => (await opts.react!(emoji), (reacted = true), 'Reacted.') : undefined };
     const tools = enabledTools(s).map(({ name, description, parameters }) => ({ name, description, parameters }));
     const cost = { guildId: m.guildId, userId: m.userId, purpose: 'chat', limitUsd: s.limits.dailyCostUsd };

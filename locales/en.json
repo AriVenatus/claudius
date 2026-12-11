@@ -191,5 +191,9 @@
   "feat.messageUser": "Message members (on request)",
   "set.perm.msgChannel": "Default channel for messages on request",
   "set.perm.msgChannel.current": "the channel the request came from",
-  "feat.gifs": "GIFs (GIPHY)"
+  "feat.gifs": "GIFs (GIPHY)",
+  "feat.voiceMod": "Voice moderation on request (mod role)",
+  "feat.autoMute": "Mute abusive people on his own (5 min)",
+  "feat.autoKick": "Kick from voice on his own in serious cases",
+  "set.perm.modRole": "Mod role (may have Claudius mute, move, kick)"
 }

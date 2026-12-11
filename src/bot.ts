@@ -9,7 +9,8 @@ import { chatAllowed } from './permissions.js';
 import { syncProfile } from './profile.js';
 import type { VoiceControl } from './tools/index.js';
 import { makeMessenger, type Messenger } from './tools/messenger.js';
-import { guildMembers, guildPort, textChannelsFor } from './voice/discord.js';
+import { makeVoiceMod } from './tools/moderation.js';
+import { guildMembers, guildPort, modOps, textChannelsFor } from './voice/discord.js';
 import type { JoinResult } from './voice/manager.js';
 import { dmEnabled, getSettings } from './settings.js';
 import type { TimerRow } from './tools/timers.js';
@@ -73,6 +74,9 @@ export async function onMessage(msg: Message, app: App, botId: string): Promise<
       {
         voice: msg.guild ? voiceControl(app, msg.guild, msg.author.id, msg.channelId) : undefined,
         messenger: msg.guild ? channelMessenger(app, msg.guild, msg.author.id, msg.channelId) : undefined,
+        mod: msg.guild
+          ? makeVoiceMod({ guildId: msg.guild.id, requesterId: msg.author.id, modRoleId: s.permissions.modRoleId, adminRoleId: s.permissions.adminRoleId, ownerId: app.ownerId, ops: modOps(msg.guild, msg.channelId) })
+          : undefined,
         react: async (emoji) => void (await msg.react(emoji)),
       },
     );
