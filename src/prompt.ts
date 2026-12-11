@@ -54,7 +54,7 @@ export function buildSystemPrompt(i: PromptInput): string {
   else {
     const m = mirrorInstruction(i.profile);
     if (m) sections.push(`About ${i.userName}'s style: ${m}`);
-    if (i.facts.length) sections.push(`What you remember about ${i.userName}:\n${i.facts.map((f) => `- ${f}`).join('\n')}`);
+    if (i.facts.length) sections.push(`What you remember about ${i.userName} (only about ${i.userName}, nobody else in the chat):\n${i.facts.map((f) => `- ${f}`).join('\n')}`);
     if (i.episodes.length) sections.push(`Recent conversations with ${i.userName}:\n${i.episodes.map((e) => `- ${e}`).join('\n')}`);
   }
   if (i.groupNote) sections.push(`Server group notes (shared, general):\n${i.groupNote}`);

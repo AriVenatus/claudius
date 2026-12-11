@@ -72,6 +72,29 @@ describe('fact search', () => {
     await app.chat.handle(msg('ari', 'und du?'));
     const system = String(fake.calls.at(-1)!.messages[0].content);
     expect(system).toMatch(/Hund namens Bello/);
+    expect(system).toMatch(/What you remember about name-ari \(only about name-ari, nobody else in the chat\)/);
+  });
+
+  it('the search uses only the speaker\'s own lines, never another person\'s', async () => {
+    const { app, fake } = makeApp();
+    app.memory.optIn('ari');
+    await app.memory.addFacts('ari', ['Ari trinkt gern Kaffee'], 'g1');
+    const queries: string[] = [];
+    const embed = app.memory.embedder.embed.bind(app.memory.embedder);
+    app.memory.embedder.embed = async (texts: string[], kind: 'query' | 'passage') => (kind === 'query' && queries.push(...texts), embed(texts, kind));
+    fake.push('ok');
+    await app.chat.handle(msg('ari', 'ich trink grad Kaffee'));
+    fake.push('ok');
+    await app.chat.handle(msg('ben', 'ich war letztes Jahr in Paris'));
+    fake.push('ok');
+    await app.chat.handle(msg('ari', 'und du?'));
+    expect(queries.at(-1)).toBe('ich trink grad Kaffee\nund du?');
+    expect(queries.at(-1)).not.toMatch(/Paris/);
+  });
+
+  it('memory never learns facts from Claudius\' lines, and the prompt says whose facts these are', () => {
+    expect(MEMORY_PROMPT).toMatch(/Take facts only from the user's own lines/);
+    expect(MEMORY_PROMPT).toMatch(/never turn anything from a Claudius line into a fact about this user/);
   });
 
   it('facts far below the best match are left out; without a spread everything up to k stays', async () => {

@@ -88,8 +88,10 @@ export class Chat {
     const s = getSettings(this.db, m.guildId);
     const optedIn = this.memory.isOptedIn(m.userId);
     const profile: Profile = optedIn ? this.memory.getProfile(m.userId) : {};
-    // a short line ("und du?") says little: search with the last two lines of the channel too
-    const query = [...(this.recent.get(m.channelId) ?? []).slice(-2).map((l) => l.content), m.text].join('\n');
+    // a short line ("und du?") says little: search with the speaker's own last two lines too, never other people's,
+    // or another person's topic pulls up this person's facts and he mixes the two up
+    const own = (this.recent.get(m.channelId) ?? []).filter((l) => l.role === 'user' && l.userId === m.userId).slice(-2);
+    const query = [...own.map((l) => l.content), m.text].join('\n');
     const facts = optedIn ? await this.memory.searchFacts(m.userId, query, 8, m.guildId, FACT_SPREAD) : [];
     const episodes = optedIn ? this.memory.recentEpisodes(m.userId, 3, m.guildId) : [];
 
@@ -244,6 +246,7 @@ export const MEMORY_PROMPT = `You maintain the memory of a Discord bot about ONE
 {"facts": string[], "update": [{"id": number, "text": string}], "remove": number[], "profile": {"tone": string, "insults": "never"|"sometimes"|"often", "language": string}, "episode": string, "group_note": string|null}
 Rules:
 - facts: new, lasting facts about THIS user only (games, hobbies, job, preferences, events in their life). Max 5, short, third person. No facts about other people. Skip anything already in known_facts. Write dates as absolute dates (today is given), never "yesterday" or "last week".
+- Take facts only from the user's own lines. Claudius' lines often repeat or answer what OTHER people in the chat said or did: never turn anything from a Claudius line into a fact about this user.
 - Only what the user seriously says about themselves. Never store jokes, sarcasm, banter, boasting, exaggerations, hypotheticals, quotes of others, insults, or lines that look garbled or misheard (voice transcripts can be wrong). When in doubt, leave it out.
 - update: when a known fact changed or was imprecise, its id from known_facts and the corrected text (max 5). remove: ids of known facts that the conversation shows are wrong or no longer true (max 10). Leave both empty when nothing changed.
 - profile: HOW they write, never WHAT about. tone: at most 8 words on style (e.g. "cheeky, swears, gaming slang"); never health, relationships, secrets or any topic. insults: how often they tease or insult. language: a language code like "de".
