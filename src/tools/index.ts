@@ -146,7 +146,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'send_gif',
     feature: 'gifs',
-    description: 'Post a fitting GIF after your reply, when a GIF makes the moment funnier (a reaction, a joke, a celebration). Not for every message. Search in English for better results.',
+    description: 'Post a GIF that fits the current situation after your reply, whenever the moment is funny: a reaction, a joke, a fail, a roast, a celebration. Not for plain questions or serious moments. Search in English, describe the reaction or scene, e.g. "slow clap", "this is fine fire".',
     parameters: obj({ query: str('what the GIF should show, e.g. "facepalm", "mic drop"') }, ['query']),
     async run({ query }, ctx) {
       if (!ctx.keys.giphy) return 'GIFs are not configured (GIPHY_API_KEY missing).';

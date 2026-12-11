@@ -288,3 +288,13 @@ describe('GIFs, reactions and server emojis', () => {
     expect(String(fake.calls.at(-1)!.messages[0].content)).not.toContain('<:pog:123>');
   });
 });
+
+describe('GIFs when something is funny', () => {
+  it('text chat asks for a fitting GIF on funny moments, voice may post one to the chat too', () => {
+    const text = buildSystemPrompt({ ...base, profile: {} });
+    expect(text).toMatch(/When something is funny .* add a GIF that fits the situation \(send_gif\)/);
+    expect(text).not.toMatch(/occasional GIF/);
+    const voice = buildSystemPrompt({ ...base, profile: {}, voice: true });
+    expect(voice).toMatch(/said in voice is funny, you may also post a GIF that fits the situation to the text chat/);
+  });
+});
