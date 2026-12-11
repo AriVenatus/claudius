@@ -20,6 +20,8 @@ const placeOf = (where: string | null) => where ?? DM;
 /** Memories are shown to the model with the day they were learned, so "yesterday" can be read correctly. */
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const PLACE_FILTER = `AND (? = 'dm' OR place = ?)`;
+/** Cosine similarity from which two facts count as the same (normalized vectors). */
+export const DUPLICATE = 0.95;
 
 export class Memory {
   constructor(
@@ -98,11 +100,38 @@ export class Memory {
    */
   applyUpdate(
     userId: string,
-    u: { place: string; facts: string[]; vecs: Float32Array[]; profile?: Profile; episode?: string; groupNote?: { guildId: string; note: string }; upToId: number },
+    u: {
+      place: string;
+      facts: string[];
+      vecs: Float32Array[];
+      /** Corrections of known facts of this user and place; other ids are ignored. */
+      updates?: { id: number; text: string; vec: Float32Array }[];
+      /** Known facts of this user and place that are wrong or outdated now. */
+      removes?: number[];
+      profile?: Profile;
+      episode?: string;
+      groupNote?: { guildId: string; note: string };
+      upToId: number;
+    },
   ): boolean {
     return this.db.transaction(() => {
       if (!this.isOptedIn(userId)) return false;
-      this.insertFacts(userId, u.facts, u.vecs, u.place);
+      // user_id and place in every WHERE: a model answer can never touch another user's or another place's facts
+      const upd = this.db.prepare('UPDATE facts SET text = ?, embedding = ?, created_at = ? WHERE id = ? AND user_id = ? AND place = ?');
+      for (const x of u.updates ?? []) upd.run(x.text, toBlob(x.vec), Date.now(), x.id, userId, u.place);
+      const del = this.db.prepare('DELETE FROM facts WHERE id = ? AND user_id = ? AND place = ?');
+      for (const id of u.removes ?? []) del.run(id, userId, u.place);
+      // a fact that says the same as a stored one (or an earlier new one) is dropped
+      const seen = (this.db.prepare('SELECT embedding FROM facts WHERE user_id = ? AND place = ?').all(userId, u.place) as { embedding: Buffer }[]).map((r) => fromBlob(r.embedding));
+      const fresh: string[] = [];
+      const freshVecs: Float32Array[] = [];
+      u.facts.forEach((f, i) => {
+        if (seen.some((v) => dot(v, u.vecs[i]) >= DUPLICATE)) return;
+        seen.push(u.vecs[i]);
+        fresh.push(f);
+        freshVecs.push(u.vecs[i]);
+      });
+      this.insertFacts(userId, fresh, freshVecs, u.place);
       if (u.profile) this.setProfile(userId, { ...this.getProfile(userId), ...u.profile });
       if (u.episode) this.addEpisode(userId, u.episode, u.place);
       if (u.groupNote) this.setGroupNotePart(u.groupNote.guildId, userId, u.groupNote.note);
@@ -115,7 +144,7 @@ export class Memory {
    * Top-k facts of this one user by similarity. Only ever reads rows WHERE user_id = userId.
    * shortcut: brute-force cosine over one user's facts in JS; fine up to ~50k facts per user, switch to sqlite-vec beyond that.
    */
-  async searchFacts(userId: string, query: string, k = 8, where: string | null = null): Promise<string[]> {
+  async searchFacts(userId: string, query: string, k = 8, where: string | null = null, spread?: number): Promise<string[]> {
     const rows = this.db.prepare(`SELECT text, embedding, created_at FROM facts WHERE user_id = ? ${PLACE_FILTER}`).all(userId, placeOf(where), placeOf(where)) as {
       created_at: number;
       text: string;
@@ -126,8 +155,25 @@ export class Memory {
     return rows
       .map((r) => ({ text: `(${day(r.created_at)}) ${r.text}`, score: dot(q, fromBlob(r.embedding)) }))
       .sort((a, b) => b.score - a.score)
+      // spread: keep only facts nearly as close as the best one, so an unrelated fact does not ride along
+      .filter((r, _i, all) => spread === undefined || r.score >= all[0].score - spread)
       .slice(0, k)
       .map((r) => r.text);
+  }
+
+  /**
+   * The stored facts of this user at this one place that a memory update should see, so it can skip, correct or
+   * remove them: all of them when there are few, else the n closest to the conversation.
+   */
+  async factsForUpdate(userId: string, place: string, conversation: string, n = 30): Promise<{ id: number; text: string }[]> {
+    const rows = this.db.prepare('SELECT id, text, embedding FROM facts WHERE user_id = ? AND place = ? ORDER BY id').all(userId, place) as { id: number; text: string; embedding: Buffer }[];
+    if (rows.length <= n) return rows.map(({ id, text }) => ({ id, text }));
+    const [q] = await this.embedder.embed([conversation.slice(-2000)], 'query');
+    return rows
+      .map((r) => ({ id: r.id, text: r.text, score: dot(q, fromBlob(r.embedding)) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, n)
+      .map(({ id, text }) => ({ id, text }));
   }
 
   getProfile(userId: string): Profile {

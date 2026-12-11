@@ -40,6 +40,8 @@ interface Line {
 
 const SHORT_TERM = 20;
 const MAX_TOOL_ROUNDS = 4;
+/** Facts this much less similar than the best match are left out of the prompt. */
+export const FACT_SPREAD = 0.06;
 const UPDATE_EVERY = 8; // unprocessed user messages before the profile model runs
 const IDLE_FLUSH_MS = 10 * 60_000; // also update memory after 10 min of silence, so short chats are remembered
 
@@ -86,7 +88,9 @@ export class Chat {
     const s = getSettings(this.db, m.guildId);
     const optedIn = this.memory.isOptedIn(m.userId);
     const profile: Profile = optedIn ? this.memory.getProfile(m.userId) : {};
-    const facts = optedIn ? await this.memory.searchFacts(m.userId, m.text, 8, m.guildId) : [];
+    // a short line ("und du?") says little: search with the last two lines of the channel too
+    const query = [...(this.recent.get(m.channelId) ?? []).slice(-2).map((l) => l.content), m.text].join('\n');
+    const facts = optedIn ? await this.memory.searchFacts(m.userId, query, 8, m.guildId, FACT_SPREAD) : [];
     const episodes = optedIn ? this.memory.recentEpisodes(m.userId, 3, m.guildId) : [];
 
     const system = buildSystemPrompt({
@@ -166,6 +170,8 @@ export class Chat {
 
   private async updateFrom(userId: string, guildId: string | null, msgs: { id: number; role: string; content: string }[]): Promise<boolean> {
     const s = getSettings(this.db, guildId);
+    const place = guildId ?? DM;
+    const known = await this.memory.factsForUpdate(userId, place, msgs.filter((x) => x.role === 'user').map((x) => x.content).join('\n'));
     const res = await this.llm.chat(
       {
         model: s.ai.profileModel,
@@ -178,6 +184,7 @@ export class Chat {
             content: JSON.stringify({
               today: new Date().toISOString().slice(0, 10),
               current_profile: this.memory.getProfile(userId),
+              known_facts: known,
               ...(guildId ? { current_group_note: this.memory.getGroupNotePart(guildId, userId) } : {}),
               conversation: msgs.map((x) => ({ role: x.role === 'user' ? 'user' : 'claudius', text: x.content })),
             }),
@@ -188,14 +195,20 @@ export class Chat {
     );
     const out = parseMemoryJson(res.content);
     const vecs = out.facts.length ? await this.memory.embedder.embed(out.facts, 'passage') : [];
+    // only ids that were shown to the model may be changed
+    const knownIds = new Set(known.map((f) => f.id));
+    const changes = out.update.filter((x) => knownIds.has(x.id));
+    const changeVecs = changes.length ? await this.memory.embedder.embed(changes.map((x) => x.text), 'passage') : [];
     // A DM may teach how someone teases and which language they use, but the free-text tone is shown in servers,
     // so it is only learned from server conversations.
     const keep = guildId ? ['tone', 'insults', 'language'] : ['insults', 'language'];
     const profile = out.profile && (Object.fromEntries(Object.entries(out.profile).filter(([k, v]) => v !== undefined && keep.includes(k))) as Profile);
     return this.memory.applyUpdate(userId, {
-      place: guildId ?? DM,
+      place,
       facts: out.facts,
       vecs,
+      updates: changes.map((x, i) => ({ ...x, vec: changeVecs[i] })),
+      removes: out.remove.filter((id) => knownIds.has(id)),
       profile,
       episode: out.episode,
       groupNote:
@@ -228,9 +241,11 @@ function logUpdateError(e: unknown) {
 }
 
 export const MEMORY_PROMPT = `You maintain the memory of a Discord bot about ONE user. Read the conversation and answer with one JSON object:
-{"facts": string[], "profile": {"tone": string, "insults": "never"|"sometimes"|"often", "language": string}, "episode": string, "group_note": string|null}
+{"facts": string[], "update": [{"id": number, "text": string}], "remove": number[], "profile": {"tone": string, "insults": "never"|"sometimes"|"often", "language": string}, "episode": string, "group_note": string|null}
 Rules:
-- facts: new, lasting facts about THIS user only (games, hobbies, job, preferences, events in their life). Max 5, short, third person. No facts about other people. Skip anything already known. Write dates as absolute dates (today is given), never "yesterday" or "last week".
+- facts: new, lasting facts about THIS user only (games, hobbies, job, preferences, events in their life). Max 5, short, third person. No facts about other people. Skip anything already in known_facts. Write dates as absolute dates (today is given), never "yesterday" or "last week".
+- Only what the user seriously says about themselves. Never store jokes, sarcasm, banter, boasting, exaggerations, hypotheticals, quotes of others, insults, or lines that look garbled or misheard (voice transcripts can be wrong). When in doubt, leave it out.
+- update: when a known fact changed or was imprecise, its id from known_facts and the corrected text (max 5). remove: ids of known facts that the conversation shows are wrong or no longer true (max 10). Leave both empty when nothing changed.
 - profile: HOW they write, never WHAT about. tone: at most 8 words on style (e.g. "cheeky, swears, gaming slang"); never health, relationships, secrets or any topic. insults: how often they tease or insult. language: a language code like "de".
 - episode: one sentence summary of this conversation, with today's date if it matters.
 - group_note: short notes about the server as a group seen in this conversation (running jokes, shared games), updating current_group_note, or null if nothing new. Never name or describe any single person; notes that mention a member are discarded.
@@ -239,12 +254,16 @@ Only output JSON.`;
 /** Same as MEMORY_PROMPT for direct messages: there is no server, so no group note. */
 export const MEMORY_PROMPT_DM = MEMORY_PROMPT.replace(/, "group_note": string\|null\}/, '}').replace(/- group_note:.*\n/, '');
 
-export function parseMemoryJson(s: string): { facts: string[]; profile?: Profile; episode?: string; group_note?: string } {
+export function parseMemoryJson(s: string): { facts: string[]; update: { id: number; text: string }[]; remove: number[]; profile?: Profile; episode?: string; group_note?: string } {
   try {
     const j = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
     const p = j.profile && typeof j.profile === 'object' ? j.profile : undefined;
     return {
       facts: Array.isArray(j.facts) ? j.facts.filter((f: unknown) => typeof f === 'string' && f.trim()).slice(0, 5) : [],
+      update: Array.isArray(j.update)
+        ? j.update.filter((x: any) => Number.isInteger(x?.id) && typeof x?.text === 'string' && x.text.trim()).slice(0, 5).map((x: any) => ({ id: x.id, text: x.text.slice(0, 300) }))
+        : [],
+      remove: Array.isArray(j.remove) ? j.remove.filter((x: unknown) => Number.isInteger(x)).slice(0, 10) : [],
       profile: p && {
         tone: typeof p.tone === 'string' ? p.tone.slice(0, 80) : undefined,
         insults: ['never', 'sometimes', 'often'].includes(p.insults) ? p.insults : undefined,
@@ -254,6 +273,6 @@ export function parseMemoryJson(s: string): { facts: string[]; profile?: Profile
       group_note: typeof j.group_note === 'string' ? j.group_note : undefined,
     };
   } catch {
-    return { facts: [] };
+    return { facts: [], update: [], remove: [] };
   }
 }
