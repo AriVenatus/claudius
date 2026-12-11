@@ -20,7 +20,7 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 | **Time** | Several named timers, a stopwatch and reminders. They survive restarts. |
 | **Fun** | `/roastme`, `/quiz` with scores, `/poll` (also from a plain sentence), dice, coin, random pick, `/summary`, question of the day. |
 | **Settings in Discord** | `/settings` covers models, persona, language, features, limits, permissions and voice. |
-| **Voice** | Joins your voice channel (`/join` or *"@Claudius come to my channel"*), listens, and answers out loud with Azure voices, or with the speech set up in a Hermes Agent. Wake word or always-on, and "Claudius, stop" cuts him off. |
+| **Voice** | Joins your voice channel (`/join` or *"@Claudius come to my channel"*), listens, and answers out loud with Azure voices. Wake word or always-on, and "Claudius, stop" cuts him off. |
 | **Voice moderation** | Mutes, unmutes, moves or kicks people in voice: on order from members with the mod role, or on his own judgment (also when others egg him on). Each part can be switched off. |
 | **Admin** | Mute, channel allowlist, ban users, view or delete anyone's data, `/stats`, a daily cost limit. |
 
@@ -63,7 +63,7 @@ git clone <this repo> claudius && cd claudius
 cp .env.example .env    # then fill it in
 ```
 
-At minimum: `DISCORD_TOKEN`, `OWNER_ID` (your own user id), and an AI key: `LLM_API_KEY` for Abacus RouteLLM or any OpenAI-compatible provider, or `ANTHROPIC_API_KEY`. Without a key you can still try it with `LLM_FAKE=1`. For voice add `GROQ_API_KEY`, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`, or `HERMES_AUDIO_URL` and `HERMES_AUDIO_KEY` for a Hermes Agent (see [Voice](#voice)). `.env.example` explains every variable.
+At minimum: `DISCORD_TOKEN`, `OWNER_ID` (your own user id), and an AI key: `LLM_API_KEY` for Abacus RouteLLM or any OpenAI-compatible provider, or `ANTHROPIC_API_KEY`. Without a key you can still try it with `LLM_FAKE=1`. For voice add `GROQ_API_KEY`, `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` (see [Voice](#voice)). `.env.example` explains every variable.
 
 ### 3. Run with Docker (recommended)
 
@@ -164,14 +164,6 @@ You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find
 **Voices**: German `de-DE-ConradNeural` and English `en-US-AndrewNeural` by default; he speaks in the language he heard. `/settings`, Voice has a list of voices per language and *Enter another voice* for any Azure voice name. Listen to all of them in the Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (filter by language, copy the name such as `de-DE-FlorianMultilingualNeural`). The full list of names: <https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts>.
 
 **Costs**: speech to text costs about $0.04 per audio hour at Groq, and every utterance is billed at least 10 seconds. Text to speech is billed per character by Azure (set your price in `config/prices.json`, `_voice`; the free F0 tier has 0.5 million characters per month). Both count into the daily budget per server. In **both modes everything said in the channel is sent to Groq for transcription** (that is how he hears "Claudius"); *always on* adds one cheap gate call per utterance. Sounds shorter than 0.4 s are dropped and cost nothing. Banned users and a muted Claudius cost nothing either.
-
-**Speech through Hermes Agent (optional)**: instead of Groq and Azure, Claudius can use the speech to text and text to speech of a [Hermes Agent](https://hermes-agent.nousresearch.com). Hermes has no audio API of its own, so it needs the community plugin [hermes-audio-api](https://github.com/axAilotl/hermes-audio-api) (Hermes 0.23 or newer, `hermes gateway` running):
-
-1. `hermes plugins install axAilotl/hermes-audio-api --enable`, then set up STT and TTS under `hermes tools`, Voice.
-2. `hermes config set AUDIO_API_KEY <a long random key>`, and set the plugin's `host` to `0.0.0.0` so the Docker container can reach it (port 8643; keep that port closed in the firewall).
-3. In `.env`: `HERMES_AUDIO_URL=http://host.docker.internal:8643` (without Docker `http://127.0.0.1:8643`) and `HERMES_AUDIO_KEY=<the same key>`. Restart.
-
-When both are set, Hermes takes over both directions and Groq/Azure are not used. The voice is the one set in Hermes; the voice choice in `/settings` has no effect then. The plugin does not stream, so he starts talking a bit later. Cost tracking still uses the Groq/Azure prices, so `/voice status` and the daily budget show too much.
 
 **Moderation**: needs the *Mute Members* and *Move Members* permissions (see the table above). Three switches in `/settings`, Features:
 - *Voice moderation on request*: members with the **mod role** (`/settings`, Permissions) can say *"Claudius, mute Ben"*, *"move Ben to AFK"*, *"kick Ben out"* or *"unmute Ben"*. Without a mod role set, nobody can.

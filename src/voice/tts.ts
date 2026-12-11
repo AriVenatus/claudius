@@ -83,38 +83,3 @@ export class AzureTTS implements TTS {
     return r.body ? Readable.fromWeb(r.body as unknown as WebReadableStream) : Buffer.from(await r.arrayBuffer());
   }
 }
-
-/** Hermes Agent's text to speech through the hermes-audio-api plugin. Hermes picks provider and voice; `voice` is ignored. */
-export class HermesTTS implements TTS {
-  readonly model = 'hermes-tts';
-  constructor(
-    private baseUrl: string,
-    private key: string,
-    private fetchFn: typeof fetch = fetch,
-  ) {}
-
-  async speak(text: string): Promise<Buffer> {
-    const r = await this.fetchFn(`${this.baseUrl.replace(/\/+$/, '')}/v1/audio/speech`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${this.key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input: text, response_format: 'pcm' }),
-    });
-    if (r.status === 401 || r.status === 403) throw new ConfigError(`Hermes rejected HERMES_AUDIO_KEY (${r.status})`);
-    if (!r.ok) throw new Error(`Hermes TTS failed: ${r.status} ${(await r.text()).slice(0, 200)}`);
-    // shortcut: the plugin answers in one piece (no streaming), so playback waits for the whole clip
-    return upsample24to48(Buffer.from(await r.arrayBuffer()));
-  }
-}
-
-/** The plugin's pcm is 24 kHz mono s16le; Discord wants 48 kHz. Linear interpolation, one sample in between. */
-export function upsample24to48(pcm: Buffer): Buffer {
-  const n = Math.floor(pcm.length / 2);
-  const out = Buffer.alloc(n * 4);
-  for (let i = 0; i < n; i++) {
-    const s = pcm.readInt16LE(i * 2);
-    const next = i + 1 < n ? pcm.readInt16LE(i * 2 + 2) : s;
-    out.writeInt16LE(s, i * 4);
-    out.writeInt16LE(Math.round((s + next) / 2), i * 4 + 2);
-  }
-  return out;
-}

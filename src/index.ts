@@ -10,8 +10,8 @@ import { Router } from './llm/index.js';
 import { Memory } from './memory.js';
 import { Timers } from './tools/timers.js';
 import { VoiceManager } from './voice/manager.js';
-import { GroqSTT, HermesSTT } from './voice/stt.js';
-import { AzureTTS, HermesTTS } from './voice/tts.js';
+import { GroqSTT } from './voice/stt.js';
+import { AzureTTS } from './voice/tts.js';
 
 const env = process.env;
 if (!env.DISCORD_TOKEN) {
@@ -48,13 +48,11 @@ const chat = new Chat(db, llm, memory, timers, keys, (guildId) => {
   const members = client?.guilds.cache.get(guildId)?.members.cache;
   return members ? [...members.values()].flatMap((m) => [m.displayName, m.user.username, m.user.globalName ?? '']) : [];
 });
-// voice needs both directions: Hermes Agent for both when set, else Groq to listen and Azure to speak
+// voice needs both: Groq to listen, Azure to speak
 const speech =
-  env.HERMES_AUDIO_URL && env.HERMES_AUDIO_KEY
-    ? { stt: new HermesSTT(env.HERMES_AUDIO_URL, env.HERMES_AUDIO_KEY), tts: new HermesTTS(env.HERMES_AUDIO_URL, env.HERMES_AUDIO_KEY) }
-    : env.GROQ_API_KEY && env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION
-      ? { stt: new GroqSTT(env.GROQ_API_KEY), tts: new AzureTTS(env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION) }
-      : null;
+  env.GROQ_API_KEY && env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION
+    ? { stt: new GroqSTT(env.GROQ_API_KEY), tts: new AzureTTS(env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION) }
+    : null;
 
 const app: App = {
   db,

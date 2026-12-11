@@ -3,9 +3,6 @@ services:
     build: .
     image: claudius:latest
     env_file: .env
-    # lets HERMES_AUDIO_URL reach a Hermes Agent on the host
-    extra_hosts:
-      - host.docker.internal:host-gateway
     volumes:
       - ./data:/data
     restart: unless-stopped

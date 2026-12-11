@@ -51,32 +51,3 @@ export class GroqSTT implements STT {
     return { text, language: normLang(j.language) };
   }
 }
-
-/** Hermes Agent's speech to text through the hermes-audio-api plugin (OpenAI-style). Hermes picks the provider. */
-export class HermesSTT implements STT {
-  readonly model = 'hermes-stt';
-  constructor(
-    private baseUrl: string,
-    private key: string,
-    private fetchFn: typeof fetch = fetch,
-  ) {}
-
-  async transcribe(wav: Buffer): Promise<Transcript> {
-    const form = new FormData();
-    form.append('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'speech.wav');
-    form.append('response_format', 'verbose_json');
-    const r = await this.fetchFn(`${this.baseUrl.replace(/\/+$/, '')}/v1/audio/transcriptions`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${this.key}` },
-      body: form,
-    });
-    if (r.status === 401 || r.status === 403) throw new ConfigError(`Hermes rejected HERMES_AUDIO_KEY (${r.status})`);
-    if (!r.ok) throw new Error(`Hermes transcription failed: ${r.status} ${(await r.text()).slice(0, 200)}`);
-    // the plugin blanks Whisper's made-up lines itself and says so in this header
-    if (r.headers.get('x-hermes-transcript-filtered') === 'true') return { text: '' };
-    const j = (await r.json()) as { text?: string; language?: string };
-    const text = String(j.text ?? '').trim();
-    if (PHANTOMS.test(text)) return { text: '' };
-    return { text, language: normLang(j.language) };
-  }
-}
