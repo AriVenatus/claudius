@@ -63,9 +63,9 @@ export interface VoiceEnv {
 }
 
 const GATE = {
-  low: 'Answer yes only if someone asks Claudius something or clearly expects his reaction.',
-  normal: 'Answer yes if Claudius can add something useful or genuinely funny; no for small talk between others.',
-  high: 'Answer yes whenever Claudius has something to add, a joke, a fact or an opinion; no only when he would interrupt for nothing.',
+  low: 'Answer yes only if someone asks Claudius something or clearly expects his reaction, or talks about him or insults him.',
+  normal: 'He is one of the group, not an assistant: answer yes when a friend in his place would chime in, with a joke, a comeback, an opinion, a tease or a fact, also in small talk between others. Answer no when the last lines give nothing to react to.',
+  high: 'Answer yes whenever Claudius has anything at all to add, a joke, a jab, a fact or an opinion; no only when he would interrupt for nothing.',
 } as const;
 
 interface Pending {
@@ -195,23 +195,36 @@ export class VoiceSession {
 
   private async gate(s: GuildSettings, userId: string): Promise<boolean> {
     if (s.voice.interjectLevel === 'high' && this.sinceSpoke < 3) return false;
-    const res = await this.env.llm.chat(
-      {
-        model: s.ai.gateModel,
-        json: true,
-        maxTokens: 20,
-        messages: [
-          { role: 'system', content: `You decide whether Claudius, an AI friend listening in a Discord voice channel, should say something now. ${GATE[s.voice.interjectLevel]} Reply with JSON {"speak": true|false}.` },
-          { role: 'user', content: this.transcript.map((l) => `${l.name}: ${l.text}`).join('\n') },
-        ],
-      },
-      { guildId: this.guildId, userId, purpose: 'gate', limitUsd: s.limits.dailyCostUsd },
-    );
+    let raw = '';
     try {
-      return JSON.parse(res.content.slice(res.content.indexOf('{'), res.content.lastIndexOf('}') + 1)).speak === true;
-    } catch {
+      const res = await this.env.llm.chat(
+        {
+          model: s.ai.gateModel,
+          json: true,
+          // room for models that think before answering; 20 tokens left them with an empty answer, which meant "no"
+          maxTokens: 300,
+          messages: [
+            { role: 'system', content: `You decide whether Claudius, an AI friend listening in a Discord voice channel, should say something now. ${GATE[s.voice.interjectLevel]} Reply with JSON {"speak": true|false}.` },
+            { role: 'user', content: this.transcript.map((l) => `${l.name}: ${l.text}`).join('\n') },
+          ],
+        },
+        { guildId: this.guildId, userId, purpose: 'gate', limitUsd: s.limits.dailyCostUsd },
+      );
+      raw = res.content;
+    } catch (e) {
+      if (e instanceof CostLimitError) return false;
+      if (e instanceof ConfigError) return (await this.configProblem(e), false);
+      console.error('voice gate failed', e); // a broken gate model must show up in the log, not just keep him silent
       return false;
     }
+    let speak = false;
+    try {
+      speak = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)).speak === true;
+    } catch {
+      console.warn(`voice gate: no JSON from ${s.ai.gateModel}: ${raw.slice(0, 120)}`);
+    }
+    console.log(`voice gate (${s.voice.interjectLevel}): ${speak ? 'speak' : 'stay quiet'}`);
+    return speak;
   }
 
   private async drain() {

@@ -141,6 +141,8 @@ export class VoiceManager {
             // the text channel he was called from, never the voice channel's own chat
             currentChannelId: textChannelId,
             post: (channelId, text, mention) => port.send(channelId, text, [], mention),
+            // both in his voice channel: he says it there instead of posting
+            inMyVoice: (id) => !!session && port.voiceChannelOf(id) === session.channelId,
           }),
         // "Claudius, mute Ben" and his own mute or kick: notes go to the text channel he was called from
         mod: port.modOps

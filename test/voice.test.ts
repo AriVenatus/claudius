@@ -57,7 +57,9 @@ class FakeIO implements VoiceIO {
   }
 }
 
-function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; humans?: number } = {}) {
+/** awayFromVoice: members in no voice channel; Ben is away unless a test puts him in voice with Claudius. */
+function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; humans?: number; awayFromVoice?: string[] } = {}) {
+  const away = o.awayFromVoice ?? ['ben1'];
   const io = new FakeIO();
   const sent: (string | null)[] = [];
   const sentTo: string[] = [];
@@ -72,7 +74,7 @@ function fakePort(o: { channels?: VoiceChannelInfo[]; askerIn?: string | null; h
         { id: 'v3', name: 'Mods only', askerCanJoin: false, botCanJoin: true },
         { id: 'v4', name: 'Full', askerCanJoin: true, botCanJoin: false },
       ],
-    voiceChannelOf: () => (o.askerIn === undefined ? 'v1' : o.askerIn),
+    voiceChannelOf: (id) => (away.includes(id) ? null : o.askerIn === undefined ? 'v1' : o.askerIn),
     humansIn: () => state.humans,
     members: () => [{ id: 'ben1', names: ['Ben', 'benni_99'] }, { id: 'bea', names: ['Bea'] }, { id: 'u', names: ['Ari'] }],
     textChannels: () => [{ id: 'c-allg', name: 'allgemein' }, { id: 'c-zock', name: '🎮 zocken' }, { id: 'text1', name: 'bot-chat' }],
@@ -840,5 +842,73 @@ describe('message_user never posts into a voice chat', () => {
     expect(await m.send('Ben', 'hi')).toMatch(/No normal text channel/);
     expect(await m.send('Ben', 'hi', 'allgemein')).toBe('Sent to Ben in <#allg>.');
     expect(posted).toEqual(['allg']);
+  });
+});
+
+describe('always-on: he joins in like one of the group', () => {
+  it('the normal gate lets him chime in on small talk and leaves room for thinking models', async () => {
+    const v = await joined({ mode: 'always' });
+    v.stt.say('ich hab gestern drei Stunden Tetris gespielt', 'de');
+    v.fake.push('{"speak": true}');
+    await v.session.utterance('a', 'Ari', speech());
+    const gate = v.fake.calls[0];
+    expect(String(gate.messages[0].content)).toMatch(/one of the group/);
+    expect(String(gate.messages[0].content)).toMatch(/also in small talk between others/);
+    expect(String(gate.messages[0].content)).not.toMatch(/no for small talk/);
+    expect(gate.maxTokens).toBeGreaterThanOrEqual(200);
+    expect(v.tts.calls).toHaveLength(1);
+  });
+
+  it('a failing gate model is logged and keeps him quiet, without breaking the session', async () => {
+    const v = await joined({ mode: 'always' });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    v.stt.say('erzähl mal was');
+    v.fake.push(() => {
+      throw new Error('400 response_format not supported');
+    });
+    await expect(v.session.utterance('a', 'Ari', speech())).resolves.toBeUndefined();
+    expect(err.mock.calls.some((c) => String(c[0]).includes('voice gate failed'))).toBe(true);
+    expect(v.tts.calls).toHaveLength(0);
+    err.mockRestore();
+    v.stt.say('Claudius, bist du da?');
+    await v.session.utterance('a', 'Ari', speech());
+    expect(v.tts.calls).toHaveLength(1);
+  });
+});
+
+describe('message_user when both are in his voice channel', () => {
+  it('says it out loud instead of posting when asker and target are in his voice channel', async () => {
+    const v = voiceApp();
+    const p = fakePort({ awayFromVoice: [] }); // Ben is in the voice channel too
+    await v.app.voice.join(p.port, 'u', 'text1', null);
+    const session = v.app.voice.session('g1')!;
+    v.stt.say('Claudius, sag Ben, dass er dran ist');
+    v.fake.push({ toolCalls: [{ id: 't1', name: 'message_user', args: { user: 'Ben', text: 'du bist dran' } }] });
+    v.fake.push((req) => {
+      const result = req.messages.find((m) => m.role === 'tool');
+      expect(String(result?.content)).toMatch(/Ben is in this voice channel with you, so nothing was posted/);
+      return 'Ben, du bist dran.';
+    });
+    await session.utterance('u', 'Ari', speech());
+    expect(p.mentions.filter(Boolean)).toEqual([]);
+    expect(p.sent.filter((t) => t?.includes('du bist dran'))).toEqual([]);
+    expect(v.tts.calls.map((c) => c.text).join(' ')).toMatch(/Ben, du bist dran/);
+  });
+
+  it('still pings in the chat when the target is not in his voice channel', async () => {
+    const { makeMessenger } = await import('../src/tools/messenger.js');
+    const posted: string[] = [];
+    const m = makeMessenger({ guildId: 'gz', requesterId: 'r', banned: false, members: () => [{ id: 'ben', names: ['Ben'] }], channels: () => [{ id: 'allg', name: 'allgemein' }], defaultChannelId: 'allg', currentChannelId: 'allg', post: async (_c, t) => void posted.push(t), inMyVoice: (id) => id === 'r' });
+    expect(await m.send('Ben', 'komm online')).toBe('Sent to Ben in <#allg>.');
+    expect(posted).toEqual(['<@ben> komm online']);
+  });
+
+  it('a name it cannot find gets close suggestions instead of a dead end', async () => {
+    const { makeMessenger, similarMembers } = await import('../src/tools/messenger.js');
+    const members = [{ id: '1', names: ['Benedikt', 'bene_07'] }, { id: '2', names: ['Tewes'] }, { id: '3', names: ['Lara'] }];
+    expect(similarMembers(members, 'Tevez').map((x) => x.id)).toEqual(['2']);
+    expect(similarMembers(members, 'xyzq')).toEqual([]);
+    const m = makeMessenger({ guildId: 'gq', requesterId: 'r', banned: false, members: () => members, channels: () => [{ id: 'allg', name: 'allgemein' }], defaultChannelId: 'allg', currentChannelId: 'allg', post: async () => {} });
+    expect(await m.send('Tevez', 'hi')).toMatch(/No server member called "Tevez". Close names: Tewes/);
   });
 });
