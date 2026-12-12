@@ -6,8 +6,6 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 
 [Deutsche Anleitung](README.de.md)
 
-> **Status:** Phase 2: text chat and voice channels. The voice libraries, including Discord's end-to-end encryption (DAVE), load and work offline; voice is not yet tested in a real Discord voice channel. Please report problems.
-
 ## Features
 
 | | |
@@ -33,8 +31,6 @@ A self-hosted Discord bot that remembers people. Claudius chats through any LLM 
 3. Still under **Bot**, in **Privileged Gateway Intents**, enable:
    - **Message Content Intent**: lets Claudius read what you write to it
    - **Server Members Intent**: lets it check admin roles
-
-   Up to 100 servers these are a switch, with no verification needed.
 4. Under **Bot**, turn off **Public Bot**, so only you can add Claudius to servers. Memory is shared across servers, so every server Claudius joins should be one you trust.
 5. Under **OAuth2, URL Generator**, select the scopes `bot` and `applications.commands` and the bot permissions below. Open the URL and add the bot to your server.
 
@@ -83,15 +79,6 @@ docker compose up -d --build
 ```
 
 Settings and the database carry over; new settings start with their defaults. Read the changes in the git log for new permissions or `.env` variables.
-
-#### Building the image by hand
-
-```bash
-docker build -t claudius:latest .
-docker run -d --name claudius --env-file .env -v "$PWD/data:/data" --restart unless-stopped claudius:latest
-```
-
-The image is `node:22-bookworm-slim` with production dependencies only. It runs as the unprivileged `node` user and keeps all state in `/data`. To update: `git pull && docker compose up -d --build`.
 
 ### Run without Docker
 
@@ -161,7 +148,7 @@ You can also just ask in chat: *"@Claudius make a 5 minute pizza timer"*, *"find
 
 **Modes** (`/settings`, Voice): *Wake word* answers only when an utterance contains "Claudius". *Always on* also lets a cheap gate model decide when he joins in (rarely, normal, often). With *Interruptible* on, only his name stops him: "Claudius, stop" silences him, "Claudius, something else: …" interrupts him with a new question. Noise and other people talking do not.
 
-**Voices**: German `de-DE-ConradNeural` and English `en-US-AndrewNeural` by default; he speaks in the language he heard. `/settings`, Voice has a list of voices per language and *Enter another voice* for any Azure voice name. Listen to all of them in the Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (filter by language, copy the name such as `de-DE-FlorianMultilingualNeural`). The full list of names: <https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts>.
+**Voices**: German `de-DE-ConradNeural` and English `en-US-AndrewNeural` by default; he speaks in the language he heard. `/settings`, Voice has a list of voices per language and *Enter another voice* for any Azure voice name. Listen to all of them in the Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (filter by language, copy the name such as `de-DE-FlorianMultilingualNeural`).
 
 **Costs**: speech to text costs about $0.04 per audio hour at Groq with Whisper Turbo (default) or $0.11 with the more accurate Whisper Large v3 (switch in `/settings`, Voice), and every utterance is billed at least 10 seconds. Text to speech is billed per character by Azure (set your price in `config/prices.json`, `_voice`; the free F0 tier has 0.5 million characters per month). Both count into the daily budget per server. In **both modes everything said in the channel is sent to Groq for transcription** (that is how he hears "Claudius"); *always on* adds one cheap gate call per utterance. Sounds shorter than 0.4 s are dropped and cost nothing. Banned users and a muted Claudius cost nothing either.
 
@@ -194,21 +181,6 @@ The owner, admins and members with the mod role are never muted, moved or kicked
 Default text: `config/persona.de.md` and `config/persona.en.md`. Admins can override it per server in **/settings, Personality**; the hard limits stay. A server with its own persona keeps it after an update; *Reset* in that view switches to the new default.
 
 ## How it works
-
-```
-src/
-  index.ts          wiring, env
-  bot.ts            Discord client, message trigger, timer notifications, daily question
-  chat.ts           conversation + tool loop, memory updates
-  memory.ts         opt-in, facts (embeddings), profile, episodes, /vergiss, re-index
-  prompt.ts         system prompt, mirroring, hard limits
-  llm/              OpenAI-compatible, Anthropic and fake providers, cost tracking, daily limit
-  embeddings.ts     local multilingual-e5-small (default) or API embeddings
-  tools/            web search, YouTube, timers/reminders/stopwatch, dice, join/leave voice
-  voice/            voice sessions: utterances, wake word and gate, Groq STT, Azure TTS, Discord audio
-  commands/         slash command definitions, handlers, /settings UI
-  settings.ts       per-server settings with defaults (config/defaults.json)
-```
 
 Memory search compares meaning-vectors ("embeddings") of facts. Only the speaking user's facts are searched, which also keeps it fast. Switching between local and API embeddings (owner only, in /settings) re-indexes all facts automatically.
 

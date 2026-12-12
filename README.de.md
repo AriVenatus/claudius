@@ -6,8 +6,6 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 
 [English README](README.md)
 
-> **Stand:** Phase 2: Text-Chat und Sprachkanäle. Die Voice-Bibliotheken samt Discords Ende-zu-Ende-Verschlüsselung (DAVE) laden und funktionieren offline; in einem echten Discord-Sprachkanal ist Voice noch nicht getestet. Probleme bitte melden.
-
 ## Funktionen
 
 | | |
@@ -33,8 +31,6 @@ Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über 
 3. Ebenfalls unter **Bot**, bei **Privileged Gateway Intents**, einschalten:
    - **Message Content Intent**: damit Claudius lesen kann, was man ihm schreibt
    - **Server Members Intent**: für die Prüfung der Admin-Rollen
-
-   Bis 100 Server ist das nur ein Schalter, ohne Verifizierung.
 4. Unter **Bot** den Schalter **Public Bot** ausschalten, damit nur du Claudius auf Server holen kannst. Das Gedächtnis gilt serverübergreifend, also hol ihn nur auf Server, denen du vertraust.
 5. Unter **OAuth2, URL Generator** die Scopes `bot` und `applications.commands` und die Bot-Rechte unten wählen. Die URL öffnen und den Bot auf deinen Server holen.
 
@@ -83,15 +79,6 @@ docker compose up -d --build
 ```
 
 Einstellungen und Datenbank bleiben erhalten; neue Einstellungen starten mit ihrem Standardwert. Im Git-Log steht, ob neue Rechte oder `.env`-Variablen dazugekommen sind.
-
-#### Image von Hand bauen
-
-```bash
-docker build -t claudius:latest .
-docker run -d --name claudius --env-file .env -v "$PWD/data:/data" --restart unless-stopped claudius:latest
-```
-
-Das Image basiert auf `node:22-bookworm-slim` und enthält nur die Produktiv-Abhängigkeiten. Es läuft als unprivilegierter User `node`, und alle Daten liegen in `/data`. Aktualisieren: `git pull && docker compose up -d --build`.
 
 ### Ohne Docker
 
@@ -161,7 +148,7 @@ Du kannst auch einfach im Chat fragen: *„@Claudius mach nen 5-Minuten-Timer f�
 
 **Modi** (`/einstellungen`, Voice): *Weckwort* antwortet nur, wenn eine Äußerung „Claudius“ enthält. *Immer an* lässt zusätzlich ein günstiges Gate-Modell entscheiden, wann er sich einmischt (selten, normal, oft). Mit *Unterbrechbar* hört er nur auf zu reden, wenn jemand „Claudius“ sagt: „Claudius, stopp“ lässt ihn verstummen, „Claudius, was anderes: …“ unterbricht ihn mit einer neuen Frage. Geräusche und andere Gespräche unterbrechen ihn nicht.
 
-**Stimmen**: Standard sind `de-DE-ConradNeural` und `en-US-AndrewNeural`; er spricht in der Sprache, die er gehört hat. Unter `/einstellungen`, Voice gibt es eine Liste pro Sprache und *Andere Stimme eintragen* für jeden Azure-Stimmennamen. Alle Stimmen anhören kannst du in der Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (nach Sprache filtern, den Namen wie `de-DE-FlorianMultilingualNeural` kopieren). Die vollständige Namensliste: <https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts>.
+**Stimmen**: Standard sind `de-DE-ConradNeural` und `en-US-AndrewNeural`; er spricht in der Sprache, die er gehört hat. Unter `/einstellungen`, Voice gibt es eine Liste pro Sprache und *Andere Stimme eintragen* für jeden Azure-Stimmennamen. Alle Stimmen anhören kannst du in der Azure Voice Gallery: <https://speech.microsoft.com/portal/voicegallery> (nach Sprache filtern, den Namen wie `de-DE-FlorianMultilingualNeural` kopieren).
 
 **Kosten**: Sprache zu Text kostet bei Groq etwa 0,04 $ pro Audiostunde mit Whisper Turbo (Standard) oder 0,11 $ mit dem genaueren Whisper Large v3 (umschalten in `/einstellungen`, Stimme), jede Äußerung wird mit mindestens 10 Sekunden berechnet. Text zu Sprache rechnet Azure pro Zeichen ab (deinen Preis in `config/prices.json` unter `_voice` eintragen; die kostenlose Stufe F0 hat 0,5 Mio. Zeichen pro Monat). Beides zählt ins Tagesbudget des Servers. In **beiden Modi wird alles, was im Kanal gesagt wird, zur Transkription an Groq geschickt** (nur so hört er „Claudius“); *immer an* kostet zusätzlich einen günstigen Gate-Aufruf pro Äußerung. Geräusche unter 0,4 s werden verworfen und kosten nichts, ebenso gesperrte User und ein stummgeschalteter Claudius.
 
