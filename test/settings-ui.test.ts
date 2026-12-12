@@ -144,6 +144,19 @@ describe('DM switch', () => {
 });
 
 describe('voice settings (ask 8)', () => {
+  it('switches between the two Whisper models and shows both prices', async () => {
+    const { app } = makeApp();
+    expect(getSettings(app.db, 'g1').sttModel).toBe('whisper-large-v3-turbo');
+    const sw = fakeInteraction({ kind: 'button', ...admin, customId: 'set:toggle:sttModel' });
+    await handleInteraction(sw.i, app);
+    expect(getSettings(app.db, 'g1').sttModel).toBe('whisper-large-v3');
+    const view = JSON.stringify(sw.replies[0]);
+    expect(view).toContain('0,04 $ pro Audiostunde');
+    expect(view).toContain('0,11 $ pro Audiostunde');
+    await handleInteraction(fakeInteraction({ kind: 'button', ...admin, customId: 'set:toggle:sttModel' }).i, app);
+    expect(getSettings(app.db, 'g1').sttModel).toBe('whisper-large-v3-turbo');
+  });
+
   it('picks voices from the list, takes a typed Azure name, refuses anything else, toggles the announcement', async () => {
     const { app } = makeApp();
     const pick = fakeInteraction({ kind: 'select', ...admin, customId: 'set:voice.voiceDe', values: ['de-DE-KatjaNeural'] });

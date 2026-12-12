@@ -15,6 +15,7 @@
     "voiceEn": "en-US-AndrewNeural",
     "announce": true
   },
+  "sttModel": "whisper-large-v3-turbo",
   "features": {
     "search": true,
     "youtube": true,

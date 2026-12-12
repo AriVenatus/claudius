@@ -358,6 +358,20 @@ describe('privacy and cost in voice (asks 10, 11, 13-15)', () => {
     expect(rows[1].cost_usd).toBeCloseTo((v.tts.calls[0].text.length * 15) / 1e6, 10);
   });
 
+  it('the Whisper model from /settings is used and priced (Large v3: $0.111/h)', async () => {
+    const v = await joined();
+    const models: (string | undefined)[] = [];
+    const orig = v.stt.transcribe.bind(v.stt);
+    v.stt.transcribe = async (wav: Buffer, model?: string) => (models.push(model), orig(wav));
+    setSetting(v.db, 'g1', 'sttModel', 'whisper-large-v3');
+    v.stt.say('wir reden');
+    await v.session.utterance('u', 'Ari', speech(2));
+    expect(models).toEqual(['whisper-large-v3']);
+    const row = v.db.prepare("SELECT model, cost_usd FROM usage WHERE purpose = 'stt'").get() as any;
+    expect(row.model).toBe('whisper-large-v3');
+    expect(row.cost_usd).toBeCloseTo((10 / 3600) * 0.111, 8);
+  });
+
   it('with the budget spent: no STT, no LLM, no TTS, silence', async () => {
     const v = await joined();
     setSetting(v.db, 'g1', 'limits.dailyCostUsd', 0.01);

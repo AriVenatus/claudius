@@ -8,6 +8,6 @@
   "gpt-5-nano": [0.05, 0.4],
   "gpt-5-mini": [0.25, 2],
   "fake": [0, 0],
-  "_voice_comment": "Voice is priced separately. Groq whisper-large-v3-turbo: USD per audio hour, each request billed at least sttMinSeconds. Azure neural TTS: USD per 1M characters (check your Azure price; 0.5M characters per month are free on the F0 tier).",
-  "_voice": { "sttPerHour": 0.04, "sttMinSeconds": 10, "ttsPerMillionChars": 15 }
+  "_voice_comment": "Voice is priced separately. Groq Whisper: USD per audio hour per model (chosen in /settings, Voice), each request billed at least sttMinSeconds. Azure neural TTS: USD per 1M characters (check your Azure price; 0.5M characters per month are free on the F0 tier).",
+  "_voice": { "sttPerHour": { "whisper-large-v3-turbo": 0.04, "whisper-large-v3": 0.111 }, "sttMinSeconds": 10, "ttsPerMillionChars": 15 }
 }

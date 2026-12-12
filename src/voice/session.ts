@@ -16,11 +16,12 @@ import type { STT } from './stt.js';
 import { speakable, type TTS } from './tts.js';
 
 const VOICE_PRICES = JSON.parse(readFileSync(new URL('../../config/prices.json', import.meta.url), 'utf8'))._voice as {
-  sttPerHour: number;
+  sttPerHour: Record<string, number>;
   sttMinSeconds: number;
   ttsPerMillionChars: number;
 };
-export const sttCost = (sec: number) => (Math.max(sec, VOICE_PRICES.sttMinSeconds) / 3600) * VOICE_PRICES.sttPerHour;
+export const sttCost = (sec: number, model = 'whisper-large-v3-turbo') =>
+  (Math.max(sec, VOICE_PRICES.sttMinSeconds) / 3600) * (VOICE_PRICES.sttPerHour[model] ?? VOICE_PRICES.sttPerHour['whisper-large-v3-turbo']);
 export const ttsCost = (chars: number) => (chars * VOICE_PRICES.ttsPerMillionChars) / 1e6;
 
 /** Shorter sounds (a cough, a click) are dropped before they cost a Whisper call billed at 10 s. */
@@ -157,13 +158,13 @@ export class VoiceSession {
     this.heardSeconds += sec;
     let heard;
     try {
-      heard = await this.env.stt.transcribe(toWav16kMono(pcm48stereo));
+      heard = await this.env.stt.transcribe(toWav16kMono(pcm48stereo), s.sttModel);
     } catch (e) {
       if (e instanceof ConfigError) return this.configProblem(e);
       throw e;
     }
     const transcribedAt = Date.now();
-    this.env.llm.book({ guildId: this.guildId, userId, purpose: 'stt' }, this.env.stt.model, sttCost(sec), sec);
+    this.env.llm.book({ guildId: this.guildId, userId, purpose: 'stt' }, s.sttModel, sttCost(sec, s.sttModel), sec);
     if (!heard.text) return;
     this.transcript.push({ name: userName, text: heard.text });
     this.transcript.splice(0, Math.max(0, this.transcript.length - TRANSCRIPT_LINES));

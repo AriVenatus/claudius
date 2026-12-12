@@ -38,6 +38,9 @@ export const voiceLabel = (id: string, lang: Lang) => {
 const voiceOptions = (list: [string, string][], current: string, lang: Lang) =>
   [...new Set([current, ...list.map(([v]) => v)])].slice(0, 25).map((v) => ({ label: voiceLabel(v, lang), description: v, value: v, default: v === current }));
 
+/** Groq Whisper models for speech to text; prices in config/prices.json (_voice). */
+const STT_MODELS = ['whisper-large-v3-turbo', 'whisper-large-v3'];
+
 export const isSettingsComponent = (id: string) => id.startsWith('set:');
 
 type View = { embeds: EmbedBuilder[]; components: ActionRowBuilder<any>[] };
@@ -101,6 +104,9 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
           `${t(lang, 'set.voice.voiceEn')}: ${voiceLabel(s.voice.voiceEn, lang)}`,
           `${t(lang, 'set.voice.announce')}: ${onOff(s.voice.announce)}`,
           '',
+          `${t(lang, 'set.voice.stt')}:`,
+          ...STT_MODELS.map((m) => `${m === s.sttModel ? '✅' : '▫️'} ${t(lang, `set.voice.stt.${m}`)}`),
+          '',
           t(lang, 'set.voice.gallery'),
         ].join('\n'),
       );
@@ -118,6 +124,7 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
           btn('set:toggle:voice.bargeIn', `${t(lang, 'set.voice.bargein')} ${onOff(s.voice.bargeIn)}`),
           btn('set:toggle:voice.announce', `${t(lang, 'set.voice.announce')} ${onOff(s.voice.announce)}`),
           btn('set:voice:custom', t(lang, 'set.voice.custom')),
+          btn('set:toggle:sttModel', t(lang, 'set.voice.sttswitch')),
           back,
         ),
       );
@@ -199,7 +206,7 @@ const input = (id: string, label: string, value: string, style = TextInputStyle.
 /** Which category view to re-render after a change, by custom id. */
 const CAT_OF: Record<string, Cat> = {
   'set:ai:embed': 'ai', 'set:m:models': 'ai', 'set:voice.mode': 'voice', 'set:voice.interjectLevel': 'voice', 'set:toggle:voice.bargeIn': 'voice',
-  'set:toggle:voice.announce': 'voice', 'set:voice.voiceDe': 'voice', 'set:voice.voiceEn': 'voice', 'set:m:voices': 'voice',
+  'set:toggle:voice.announce': 'voice', 'set:toggle:sttModel': 'voice', 'set:voice.voiceDe': 'voice', 'set:voice.voiceEn': 'voice', 'set:m:voices': 'voice',
   'set:persona:reset': 'persona', 'set:groupnote:clear': 'persona', 'set:m:persona': 'persona', 'set:language': 'language', 'set:m:tz': 'language', 'set:features': 'features',
   'set:dq.channel': 'features', 'set:m:dqtime': 'features', 'set:m:limits': 'limits', 'set:adminRole': 'permissions', 'set:modRole': 'permissions', 'set:channels': 'permissions',
   'set:channels:clear': 'permissions', 'set:msgChannel': 'permissions', 'set:dm:toggle': 'permissions',
@@ -254,6 +261,7 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
   } else if (i.isButton()) {
     if (id === 'set:toggle:voice.bargeIn') setSetting(app.db, g, 'voice.bargeIn', !s.voice.bargeIn);
     if (id === 'set:toggle:voice.announce') setSetting(app.db, g, 'voice.announce', !s.voice.announce);
+    if (id === 'set:toggle:sttModel') setSetting(app.db, g, 'sttModel', STT_MODELS.find((m) => m !== s.sttModel)!);
     if (id === 'set:persona:reset') setSetting(app.db, g, 'persona', null);
     if (id === 'set:groupnote:clear' && g) app.memory.clearGroupNote(g);
     if (id === 'set:channels:clear') setSetting(app.db, g, 'permissions.allowedChannels', []);

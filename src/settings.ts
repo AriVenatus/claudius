@@ -12,6 +12,8 @@ export interface GuildSettings {
   ai: { chatModel: string; gateModel: string; profileModel: string };
   persona: string | null;
   voice: { mode: 'wake' | 'always'; interjectLevel: 'low' | 'normal' | 'high'; bargeIn: boolean; voiceDe: string; voiceEn: string; announce: boolean };
+  /** Groq Whisper model for voice; shown under Voice in /settings. */
+  sttModel: string;
   features: Record<FeatureKey, boolean>;
   dailyQuestion: { channelId: string | null; time: string };
   limits: { dailyCostUsd: number };
