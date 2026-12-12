@@ -66,6 +66,18 @@ describe('/settings modals validate input', () => {
     expect(bad.s.ai.gateModel).toBe('fake');
   });
 
+  it('model dropdowns: offer Groq models and save the pick per purpose', async () => {
+    const { app } = makeApp();
+    const { categoryView } = await import('../src/commands/settingsUi.js');
+    const view = JSON.stringify(categoryView(app, 'g1', 'ai', 'de', false).components);
+    for (const id of ['set:ai.chatModel', 'set:ai.gateModel', 'set:ai.profileModel']) expect(view).toContain(id);
+    expect(view).toContain('groq:llama-3.3-70b-versatile');
+    const pick = fakeInteraction({ kind: 'select', ...admin, customId: 'set:ai.gateModel', values: ['groq:llama-3.1-8b-instant'] });
+    await handleInteraction(pick.i, app);
+    expect(getSettings(app.db, 'g1').ai.gateModel).toBe('groq:llama-3.1-8b-instant');
+    expect(getSettings(app.db, 'g1').ai.chatModel).toBe('fake');
+  });
+
   it('persona: saved, and an empty submit resets to the file default', async () => {
     expect((await submit('set:m:persona', { persona: 'Du bist ein Pirat.' })).s.persona).toBe('Du bist ein Pirat.');
     expect((await submit('set:m:persona', { persona: '   ' })).s.persona).toBeNull();

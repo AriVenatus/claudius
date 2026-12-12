@@ -38,6 +38,11 @@ export const voiceLabel = (id: string, lang: Lang) => {
 const voiceOptions = (list: [string, string][], current: string, lang: Lang) =>
   [...new Set([current, ...list.map(([v]) => v)])].slice(0, 25).map((v) => ({ label: voiceLabel(v, lang), description: v, value: v, default: v === current }));
 
+/** Dropdown choices: every model priced in config/prices.json, plus the current one. Anything else via set:ai:models. */
+const MODELS = Object.keys(JSON.parse(readFileSync(new URL('../../config/prices.json', import.meta.url), 'utf8'))).filter((k) => !k.startsWith('_') && k !== 'default' && k !== 'fake');
+const modelOptions = (current: string) => [...new Set([current, ...MODELS])].slice(0, 25).map((m) => ({ label: m.slice(0, 100), value: m, default: m === current }));
+const AI_SELECTS = [['set:ai.chatModel', 'set.ai.chat'], ['set:ai.gateModel', 'set.ai.gate'], ['set:ai.profileModel', 'set.ai.profile']] as const;
+
 export const isSettingsComponent = (id: string) => id.startsWith('set:');
 
 type View = { embeds: EmbedBuilder[]; components: ActionRowBuilder<any>[] };
@@ -90,7 +95,9 @@ export function categoryView(app: App, guildId: string | null, cat: Cat, lang: L
           t(lang, 'set.ai.hint'),
         ].join('\n'),
       );
-      comps.push(row(btn('set:ai:models', t(lang, 'set.ai.edit'), ButtonStyle.Primary), ...(isOwner && app.apiEmbeddingsAvailable ? [btn('set:ai:embed', t(lang, 'set.ai.embedswitch'))] : []), back));
+      for (const [id, label] of AI_SELECTS)
+        comps.push(row(new StringSelectMenuBuilder().setCustomId(id).setPlaceholder(t(lang, label)).addOptions(modelOptions(s.ai[id.slice(7) as 'chatModel']))));
+      comps.push(row(btn('set:ai:models', t(lang, 'set.ai.edit')), ...(isOwner && app.apiEmbeddingsAvailable ? [btn('set:ai:embed', t(lang, 'set.ai.embedswitch'))] : []), back));
       break;
     case 'voice':
       e.setDescription(
@@ -198,7 +205,7 @@ const input = (id: string, label: string, value: string, style = TextInputStyle.
 
 /** Which category view to re-render after a change, by custom id. */
 const CAT_OF: Record<string, Cat> = {
-  'set:ai:embed': 'ai', 'set:m:models': 'ai', 'set:voice.mode': 'voice', 'set:voice.interjectLevel': 'voice', 'set:toggle:voice.bargeIn': 'voice',
+  'set:ai:embed': 'ai', 'set:m:models': 'ai', 'set:ai.chatModel': 'ai', 'set:ai.gateModel': 'ai', 'set:ai.profileModel': 'ai', 'set:voice.mode': 'voice', 'set:voice.interjectLevel': 'voice', 'set:toggle:voice.bargeIn': 'voice',
   'set:toggle:voice.announce': 'voice', 'set:voice.voiceDe': 'voice', 'set:voice.voiceEn': 'voice', 'set:m:voices': 'voice',
   'set:persona:reset': 'persona', 'set:groupnote:clear': 'persona', 'set:m:persona': 'persona', 'set:language': 'language', 'set:m:tz': 'language', 'set:features': 'features',
   'set:dq.channel': 'features', 'set:m:dqtime': 'features', 'set:m:limits': 'limits', 'set:adminRole': 'permissions', 'set:modRole': 'permissions', 'set:channels': 'permissions',
@@ -244,6 +251,7 @@ export async function handleSettingsComponent(i: MessageComponentInteraction | M
       if (!i.values.includes('voice') && g) app.voice.leave(g); // voice off ends a running session at once
     }
     else if (id === 'set:voice.mode' || id === 'set:voice.interjectLevel' || id === 'set:language') setSetting(app.db, g, id.slice(4), i.values[0]);
+    else if (AI_SELECTS.some(([x]) => x === id) && /^[\w.:/@-]{1,100}$/.test(i.values[0] ?? '')) setSetting(app.db, g, id.slice(4), i.values[0]);
     else if ((id === 'set:voice.voiceDe' || id === 'set:voice.voiceEn') && VOICE_NAME.test(i.values[0] ?? '')) setSetting(app.db, g, id.slice(4), i.values[0]);
   } else if (i.isChannelSelectMenu()) {
     if (id === 'set:dq.channel') setSetting(app.db, g, 'dailyQuestion.channelId', i.values[0] ?? null);

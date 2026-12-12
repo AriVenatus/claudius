@@ -1,5 +1,5 @@
 {
-  "_comment": "USD per 1M tokens [input, output]. Used for the daily cost limit. Unknown models fall back to 'default'. Check your provider's price list (Abacus: GET /v1/models).",
+  "_comment": "USD per 1M tokens [input, output]. Used for the daily cost limit. Unknown models fall back to 'default'. Every model listed here is offered in the /settings model dropdowns; 'groq:' models need GROQ_API_KEY. Check your provider's price list (Abacus: GET /v1/models).",
   "default": [1, 5],
   "claude-haiku-4-5": [1, 5],
   "claude-sonnet-4-5": [3, 15],
@@ -7,6 +7,12 @@
   "claude-sonnet-5-5": [2, 10],
   "gpt-5-nano": [0.05, 0.4],
   "gpt-5-mini": [0.25, 2],
+  "groq:openai/gpt-oss-120b": [0.15, 0.6],
+  "groq:openai/gpt-oss-20b": [0.075, 0.3],
+  "groq:llama-3.3-70b-versatile": [0.59, 0.79],
+  "groq:llama-3.1-8b-instant": [0.05, 0.08],
+  "groq:moonshotai/kimi-k2-instruct-0905": [1, 3],
+  "groq:qwen/qwen3-32b": [0.29, 0.59],
   "fake": [0, 0],
   "_voice_comment": "Voice is priced separately. Groq whisper-large-v3-turbo: USD per audio hour, each request billed at least sttMinSeconds. Azure neural TTS: USD per 1M characters (check your Azure price; 0.5M characters per month are free on the F0 tier).",
   "_voice": { "sttPerHour": 0.04, "sttMinSeconds": 10, "ttsPerMillionChars": 15 }

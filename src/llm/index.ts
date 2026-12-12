@@ -14,6 +14,8 @@ export interface LLMEnv {
   baseUrl?: string;
   apiKey?: string;
   anthropicKey?: string;
+  /** Enables "groq:<model>" names (the same key voice uses for Whisper). */
+  groqKey?: string;
   /** Route every model to the fake provider (LLM_FAKE=1), to try the bot without an API key. */
   allFake?: boolean;
 }
@@ -55,11 +57,12 @@ export function spentToday(db: DB, guildId: string | null): number {
 
 /**
  * Routes a model name to a provider and records cost:
- * "fake" -> FakeLLM, "anthropic:<model>" -> native Claude API, anything else -> OpenAI-compatible endpoint.
+ * "fake" -> FakeLLM, "anthropic:<model>" -> native Claude API, "groq:<model>" -> Groq, anything else -> OpenAI-compatible endpoint.
  */
 export class Router {
   private openai?: LLM;
   private anthropic?: LLM;
+  private groq?: LLM;
   private allFake: boolean;
   private inFlight = new Map<string, number>();
   private dmSpent = new Map<string, number>();
@@ -72,6 +75,7 @@ export class Router {
     this.allFake = !!env.allFake;
     if (env.baseUrl && env.apiKey) this.openai = new OpenAICompatible(env.baseUrl, env.apiKey);
     if (env.anthropicKey) this.anthropic = new AnthropicLLM(env.anthropicKey);
+    if (env.groqKey) this.groq = new OpenAICompatible('https://api.groq.com/openai/v1', env.groqKey);
   }
 
   /** Throws CostLimitError when the server's budget for today is spent (also counts calls still running). */
@@ -100,22 +104,26 @@ export class Router {
     if (dmKey && (this.dmSpent.get(dmKey) ?? 0) >= ctx.limitUsd / 4) throw new CostLimitError('daily DM limit per user reached');
     let llm: LLM | undefined;
     let model = req.model;
+    let apiModel = model; // groq keeps its prefix in prices and usage, the API wants the bare name
     if (model === 'fake' || this.allFake) llm = this.fake;
     else if (model.startsWith('anthropic:')) {
       llm = this.anthropic;
-      model = model.slice('anthropic:'.length);
+      model = apiModel = model.slice('anthropic:'.length);
+    } else if (model.startsWith('groq:')) {
+      llm = this.groq;
+      apiModel = model.slice('groq:'.length);
     } else llm = this.openai ?? this.anthropic; // only ANTHROPIC_API_KEY set: plain model names go to Claude
-    if (!llm) throw new ConfigError(`no provider configured for model "${req.model}" (check LLM_BASE_URL/LLM_API_KEY or ANTHROPIC_API_KEY)`);
+    if (!llm) throw new ConfigError(`no provider configured for model "${req.model}" (check LLM_BASE_URL/LLM_API_KEY, ANTHROPIC_API_KEY or GROQ_API_KEY)`);
     const estimate = costUsd(model, JSON.stringify(req.messages).length / 3, req.maxTokens ?? 1024);
     this.inFlight.set(key, (this.inFlight.get(key) ?? 0) + estimate);
     let res: ChatResponse;
     try {
-      res = await llm.chat({ ...req, model });
+      res = await llm.chat({ ...req, model: apiModel });
     } catch (e: any) {
       const status = e?.status ?? e?.statusCode;
       if (status === 404 || ((status === 400 || status === 422) && /model/i.test(String(e?.message))))
         throw new ConfigError(`model "${model}" is not available at your provider; set the model names in /einstellungen → KI & Modelle`);
-      if (status === 401 || status === 403) throw new ConfigError(`your provider rejected the API key (${status}); check LLM_API_KEY / ANTHROPIC_API_KEY`);
+      if (status === 401 || status === 403) throw new ConfigError(`your provider rejected the API key (${status}); check LLM_API_KEY / ANTHROPIC_API_KEY / GROQ_API_KEY`);
       throw e;
     } finally {
       this.inFlight.set(key, (this.inFlight.get(key) ?? 0) - estimate);
