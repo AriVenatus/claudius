@@ -4,7 +4,7 @@
 
 A self-hosted Discord bot that remembers people. Claudius chats through any LLM you plug in, learns how each user talks (if they opt in), mirrors their tone within hard limits, and handles everyday commands: web search, YouTube links, timers, reminders, polls, quizzes and more. Everything is configured from inside Discord.
 
-[Deutsche Anleitung](README.de.md)
+[🇬🇧-English](README.md) · [🇩🇪-Deutsch](README.de.md) · [🇪🇸-Español](README.es.md) · [🇫🇷-Français](README.fr.md) · [🇮🇹-Italiano](README.it.md) · [🇧🇷-Português](README.pt-BR.md)
 
 ## Features
 

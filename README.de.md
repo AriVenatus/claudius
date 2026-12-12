@@ -4,7 +4,7 @@
 
 Ein selbst gehosteter Discord-Bot, der sich Leute merkt. Claudius chattet über ein beliebiges KI-Modell, lernt, wie jeder User schreibt (nach Opt-in), spiegelt den Ton innerhalb fester Grenzen und erledigt Alltagskram: Websuche, YouTube-Links, Timer, Erinnerungen, Umfragen, Quiz und mehr. Eingestellt wird alles direkt in Discord.
 
-[English README](README.md)
+[🇬🇧-English](README.md) · [🇩🇪-Deutsch](README.de.md) · [🇪🇸-Español](README.es.md) · [🇫🇷-Français](README.fr.md) · [🇮🇹-Italiano](README.it.md) · [🇧🇷-Português](README.pt-BR.md)
 
 ## Funktionen
 
