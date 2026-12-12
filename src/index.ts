@@ -28,7 +28,6 @@ const llm = new Router(db, {
   baseUrl: env.LLM_BASE_URL || 'https://routellm.abacus.ai/v1',
   apiKey: env.LLM_API_KEY || undefined,
   anthropicKey: env.ANTHROPIC_API_KEY || undefined,
-  groqKey: env.GROQ_API_KEY || undefined,
   allFake: env.LLM_FAKE === '1',
 });
 

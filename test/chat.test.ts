@@ -219,21 +219,6 @@ describe('round-1b review fixes', () => {
     expect(used).toEqual(['claude-haiku-4-5']);
   });
 
-  it('groq: models go to Groq without the prefix and are priced with it', async () => {
-    const { openDb } = await import('../src/db/index.js');
-    const { Router, ConfigError } = await import('../src/llm/index.js');
-    const db = openDb(':memory:');
-    const ctx = { guildId: null, purpose: 't', limitUsd: 1 };
-    const msg = [{ role: 'user' as const, content: 'x' }];
-    await expect(new Router(db, { anthropicKey: 'k' }).chat({ model: 'groq:llama-3.3-70b-versatile', messages: msg }, ctx)).rejects.toBeInstanceOf(ConfigError);
-    const r = new Router(db, { groqKey: 'k' });
-    const used: string[] = [];
-    (r as any).groq = { chat: async (q: any) => (used.push(q.model), { content: 'hi', toolCalls: [], usage: { input: 1_000_000, output: 0 } }) };
-    await r.chat({ model: 'groq:llama-3.3-70b-versatile', messages: msg }, ctx);
-    expect(used).toEqual(['llama-3.3-70b-versatile']);
-    expect(db.prepare('SELECT model, cost_usd FROM usage').get()).toEqual({ model: 'groq:llama-3.3-70b-versatile', cost_usd: 0.59 });
-  });
-
   it('F9: one DM user can use at most a quarter of the shared DM budget', async () => {
     const { openDb } = await import('../src/db/index.js');
     const { Router, CostLimitError } = await import('../src/llm/index.js');
